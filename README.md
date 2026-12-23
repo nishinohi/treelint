@@ -354,6 +354,7 @@ pnpm typecheck
 pnpm lint            # oxlint
 pnpm format          # Prettier
 pnpm textlint        # Markdown
+pnpm textlint:links  # links in Markdown, including external ones
 pnpm knip            # unused files, exports and dependencies
 pnpm check:structure # treelint checks itself
 ```

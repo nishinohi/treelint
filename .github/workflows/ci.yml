@@ -31,6 +31,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm textlint
+      # Also checks external links, which the local setup skips because they depend on other sites.
+      - run: pnpm textlint:links
       - run: pnpm knip
       - run: pnpm typecheck
       - run: pnpm build

@@ -1,6 +1,9 @@
 {
   "rules": {
     "terminology": { "defaultTerms": true, "exclude": ["readme(s)?"] },
-    "common-misspellings": true
+    "common-misspellings": true,
+    "no-dead-link": { "ignore": ["http://**", "https://**"] },
+    "no-empty-section": true,
+    "no-todo": true
   }
 }
