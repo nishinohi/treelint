@@ -1,6 +1,19 @@
-# treelint
+<p align="center">
+  <img src="docs/images/hero.webp" alt="treelint: static directory checks for AI coding agents" width="100%">
+</p>
 
-A fast directory structure linter built for AI coding agents.
+<p align="center">
+  <a href="https://github.com/nishinohi/treelint/actions/workflows/ci.yml"><img src="https://github.com/nishinohi/treelint/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/node-%3E%3D22-A3FF00?labelColor=06090D" alt="Node.js 22 or later"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-A3FF00?labelColor=06090D" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/configuration.md">Configuration</a> ·
+  <a href="docs/examples.md">Examples</a> ·
+  <a href="#claude-code-hooks">Claude Code hooks</a>
+</p>
 
 Describe your directory structure once, as rules instead of prose. treelint checks it in milliseconds, and tells the agent what is wrong, where the file belongs, and how to find out more.
 

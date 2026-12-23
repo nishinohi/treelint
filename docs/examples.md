@@ -1,4 +1,8 @@
+<a href="../README.md"><img src="images/logo.svg" alt="treelint" width="72"></a>
+
 # Examples
+
+<a href="../README.md">README</a> · <a href="configuration.md">Configuration reference</a>
 
 Complete configs for common project structures. Each one can be copied from the [`examples/`](../examples) directory and adapted. For the meaning of every setting, see the [configuration reference](configuration.md).
 

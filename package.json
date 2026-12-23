@@ -23,7 +23,7 @@
   },
   "files": [
     "dist",
-    "docs",
+    "docs/*.md",
     "schema.json",
     "skills",
     "examples",

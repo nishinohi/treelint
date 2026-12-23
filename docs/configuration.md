@@ -1,4 +1,8 @@
+<a href="../README.md"><img src="images/logo.svg" alt="treelint" width="72"></a>
+
 # Configuration reference
+
+<a href="../README.md">README</a> · <a href="examples.md">Examples</a>
 
 This page describes everything that `treelint.jsonc` can contain. For an introduction, see the [README](../README.md#configuration). For complete configs, see the [examples](examples.md).
 
