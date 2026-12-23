@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "treelint config",
+  "type": "object",
+  "allowComments": true,
+  "allowTrailingCommas": true,
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "extends": {
+      "description": "Files to take reusable rules from: relative paths or files in installed packages. Only \"rules\" are inherited.",
+      "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
+    },
+    "ignore": {
+      "description": "Paths to skip, in .gitignore syntax, relative to this file. Files ignored by Git are skipped already.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "rules": {
+      "description": "Reusable directory definitions, applied with \"$use\".",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/definitions/directory" }
+    },
+    "tree": {
+      "description": "Expected structure of the directory that contains this file. Undeclared entries are accepted at this level unless \"$open\" is false.",
+      "$ref": "#/definitions/directory"
+    }
+  },
+  "definitions": {
+    "directory": {
+      "type": "object",
+      "properties": {
+        "$description": {
+          "type": "string",
+          "description": "What belongs in this directory. Shown in the tree."
+        },
+        "$use": {
+          "type": "string",
+          "description": "Name of a rule to apply. Settings and entries next to it are added."
+        },
+        "$required": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Entries that must exist. They do not have to be listed again."
+        },
+        "$open": {
+          "type": "boolean",
+          "description": "Accept entries that are not listed. The default is false when entries are listed."
+        },
+        "$config": {
+          "enum": ["allow", "required"],
+          "description": "Let a treelint.jsonc inside this directory replace the rules given here."
+        }
+      },
+      "patternProperties": {
+        "/$": {
+          "description": "A directory. A string describes it and accepts any content; an object defines the content.",
+          "anyOf": [{ "type": "string" }, { "$ref": "#/definitions/directory" }]
+        },
+        "^(?!\\$[A-Za-z]*$).*[^/]$": { "description": "A file. The value describes it.", "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  }
+}
