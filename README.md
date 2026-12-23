@@ -15,35 +15,61 @@
   <a href="#claude-code-hooks">Claude Code hooks</a>
 </p>
 
-**treelint** is a fast linter for the directory structure of your project. You describe where files belong in a config file, and treelint reports everything that is out of place.
+**A linter for your directory structure.** Describe where files belong. When one lands in the wrong place, treelint reports it, and suggests the right path whenever it can work one out.
 
-It is built for AI coding agents. Agents write code quickly, but they also invent directories, mix naming styles and overlook the conventions in your docs. treelint turns those conventions into rules that hooks can check after every edit, and its reports tell the agent where a file belongs, so it can fix the mistake itself. It works just as well for people, on the command line and in CI.
+Write the structure down once, in the shape it already has:
+
+```jsonc
+// treelint.jsonc
+{
+  "tree": {
+    "src/": {
+      "components/": {
+        "{Name:pascal}/": {
+          "{Name}.tsx": "Component",
+          "{Name}.test.tsx": "Tests"
+        }
+      }
+    }
+  }
+}
+```
+
+From then on, a misplaced file is an error with a way forward:
 
 ```text
-$ treelint check
+$ npx treelint check
 treelint: 1 directory structure violation
 
-src/components/atoms/button.tsx
-  suggest:  src/components/atoms/Button/Button.tsx
-  problem:  this file is not allowed in src/components/atoms/
+src/components/user-profile.tsx
+  suggest:  src/components/UserProfile/UserProfile.tsx
+  problem:  this file is not allowed in src/components/
   expected: {Name:pascal}/
 
 Next:
-- Rules for one path: npx treelint explain src/components/atoms/button.tsx
-- Expected structure: npx treelint tree src/components/atoms/
+- Rules for one path: npx treelint explain src/components/user-profile.tsx
+- Expected structure: npx treelint tree src/components/
 - Fix the files: move or rename them and update imports, or add what is missing.
 - Do not edit treelint.jsonc or add ignores just to pass. If the structure itself should change, ask the user.
 ```
 
+## Why treelint?
+
+Linters and formatters settled how code looks inside a file. Where the file goes is still a matter of memory, review comments and a paragraph in the docs.
+
+That was manageable when people wrote every file. Coding agents create files far faster than anyone reviews them, and each session starts without the habits your team has built up. One `utils/` becomes three, and `UserCard`, `user-card` and `userCard` end up side by side. Instructions in a prompt help, but nothing enforces them.
+
+treelint makes the structure something you can check. A hook runs after each file an agent creates, and the report is written for the agent to act on: what is wrong, what is allowed, and which command explains the rule. The mistake is corrected while the agent is still working, not in review. The same check runs in your terminal and in CI.
+
 ## Features
 
-- **Reports that agents can act on.** Each one names the problem and what is expected, suggests a better path where possible, and lists the commands that explain more.
-- **Claude Code integration.** Hooks check every edit, and a skill helps the agent write the config with you.
-- **Works with any language.** treelint looks at paths only, never at the content of files.
-- **Fast enough for every edit.** On an Apple silicon Mac, checking one file takes about 60 ms, most of it Node.js startup. A project with 20,000 files takes about 0.3 s.
-- **Easy to adopt.** Start with one directory, and leave the rest alone.
-- **Ready for monorepos.** Packages can share rules or bring their own config.
-- **No runtime dependencies.**
+- **Actionable reports.** Every violation comes with what is expected and, where treelint can work it out, the correct path.
+- **Fast enough to run on every edit.** About 60 ms for one file, most of it Node.js startup, and 0.3 s for a project with 20,000 files, measured on an Apple silicon Mac.
+- **Any language, any framework.** treelint reads paths, never file contents.
+- **Gradual adoption.** Start with a single directory. Whatever you have not described is left alone.
+- **Built for monorepos.** Share rules between packages, or give a package a config of its own.
+- **Claude Code integration.** One command installs the hooks, and a skill that writes the config with you.
+- **Nothing else to install.** No runtime dependencies.
 
 ## Quick start
 
@@ -55,14 +81,16 @@ npx treelint init --skill --hooks
 npx treelint check
 ```
 
-`init` creates a `treelint.jsonc` that lists what is in `src/` today, so the first check passes, and new entries directly in `src/` are reported.
+`init` starts from the project you have. It creates a `treelint.jsonc` that lists what is in `src/` today, so the first check passes, and anything new directly in `src/` is reported.
 
-- `--skill` installs a [Claude Code skill](skills/treelint-config/SKILL.md) in `.claude/skills/`. An existing copy is kept. Ask the agent to "set up treelint for this project", and it will study the code, agree on the rules with you, and write the config.
+- `--skill` installs a [Claude Code skill](skills/treelint-config/SKILL.md) in `.claude/skills/`. An existing copy is kept. Ask the agent to "set up treelint for this project", and it studies the code, agrees on the rules with you, and writes the config.
 - `--hooks` adds the [hooks](#claude-code-hooks) to `.claude/settings.json`.
+
+Not using Claude Code? Leave out both options, and run `npx treelint check` in CI.
 
 ## Configuration
 
-The config has the same shape as the directory tree. This section covers the most important parts, and the [configuration reference](docs/configuration.md) describes everything.
+The config mirrors the directory tree, so you can read it like one. This section covers what most projects need. The [configuration reference](docs/configuration.md) covers everything.
 
 ```jsonc
 {
@@ -193,14 +221,14 @@ You can run treelint from any directory. It uses the outermost config in the rep
 
 ## Examples
 
-The [examples guide](docs/examples.md) has complete configs, with the resulting structure and explanations:
+The [examples guide](docs/examples.md) has complete configs that you can copy, each with the resulting structure and notes on adapting it:
 
 - [Atomic Design](docs/examples.md#atomic-design)
 - [Feature-based](docs/examples.md#feature-based)
 - [Next.js App Router](docs/examples.md#nextjs-app-router)
 - [Monorepo](docs/examples.md#monorepo)
 
-This is the one for Atomic Design:
+For instance, this is Atomic Design:
 
 ```jsonc
 {
@@ -241,7 +269,9 @@ This is the one for Atomic Design:
 }
 ```
 
-## Development
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. If treelint cannot describe the structure of your project, please [open an issue](https://github.com/nishinohi/treelint/issues) and show the tree. Pull requests go to the `develop` branch.
 
 ```sh
 pnpm install
