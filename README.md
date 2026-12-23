@@ -15,7 +15,9 @@
   <a href="#claude-code-hooks">Claude Code hooks</a>
 </p>
 
-Describe your directory structure once, as rules instead of prose. treelint checks it in milliseconds, and tells the agent what is wrong, where the file belongs, and how to find out more.
+**treelint** is a fast linter for the directory structure of your project. You describe where files belong in a config file, and treelint reports everything that is out of place.
+
+It is built for AI coding agents. Agents write code quickly, but they also invent directories, mix naming styles and overlook the conventions in your docs. treelint turns those conventions into rules that hooks can check after every edit, and its reports tell the agent where a file belongs, so it can fix the mistake itself. It works just as well for people, on the command line and in CI.
 
 ```text
 $ treelint check
@@ -33,10 +35,14 @@ Next:
 - Do not edit treelint.jsonc or add ignores just to pass. If the structure itself should change, ask the user.
 ```
 
-- **Any project.** treelint looks at paths only, so it works with every language and file type.
-- **Fast.** On an Apple silicon Mac, checking one file takes about 60 ms, most of it Node.js startup. A project with 20,000 files takes about 0.3 s.
-- **Start small.** Define one directory, and leave the rest alone.
-- **Monorepos.** Packages can have their own config.
+## Features
+
+- **Reports that agents can act on.** Each one names the problem and what is expected, suggests a better path where possible, and lists the commands that explain more.
+- **Claude Code integration.** Hooks check every edit, and a skill helps the agent write the config with you.
+- **Works with any language.** treelint looks at paths only, never at the content of files.
+- **Fast enough for every edit.** On an Apple silicon Mac, checking one file takes about 60 ms, most of it Node.js startup. A project with 20,000 files takes about 0.3 s.
+- **Easy to adopt.** Start with one directory, and leave the rest alone.
+- **Ready for monorepos.** Packages can share rules or bring their own config.
 - **No runtime dependencies.**
 
 ## Quick start
