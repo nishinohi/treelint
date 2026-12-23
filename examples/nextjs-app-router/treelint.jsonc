@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/treelint/schema.json",
+  "rules": {
+    "route": {
+      "page.tsx": "Page",
+      "layout.tsx": "Layout",
+      "{special:kebab}.tsx": "loading, error, not-found and other special files",
+      "route.ts": "Route handler",
+      "actions.ts": "Server actions",
+      "_components/": { "{Name:pascal}.tsx": "Components used by this route only" },
+      // Matches segments, [slug], (group) and @slot.
+      "*/": { "$use": "route" }
+    }
+  },
+  "tree": {
+    "src/": {
+      "app/": {
+        "$use": "route",
+        "$required": ["layout.tsx"],
+        "globals.css": "Global styles",
+        "favicon.ico": "Icon"
+      },
+      "components/": { "{Name:pascal}.tsx": "Components shared between routes" },
+      "lib/": "Code that is not tied to React"
+    }
+  }
+}

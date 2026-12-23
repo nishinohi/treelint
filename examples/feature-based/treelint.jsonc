@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/treelint/schema.json",
+  "rules": {
+    "module": {
+      "components/": {
+        "{Name:pascal}.tsx": "Component",
+        "{Name:pascal}.test.tsx": "Tests"
+      },
+      "hooks/": {
+        "use{Name:pascal}.ts": "React hook",
+        "use{Name:pascal}.test.ts": "Tests"
+      },
+      "utils/": {
+        "{name:kebab}.ts": "Pure functions",
+        "{name:kebab}.test.ts": "Tests"
+      }
+    }
+  },
+  "tree": {
+    "src/": {
+      "app/": "Entry point, routing and providers",
+      "features/": {
+        "$description": "One directory per business feature",
+        "{feature:kebab}/": {
+          "$use": "module",
+          "$required": ["index.ts"],
+          "index.ts": "The only file other features may import",
+          "api/": { "{name:kebab}.ts": "Requests to the server" },
+          "types.ts": "Types shared inside the feature"
+        }
+      },
+      "shared/": {
+        "$description": "Code used by several features",
+        "$use": "module"
+      },
+      "main.tsx": "Starts the application"
+    }
+  }
+}

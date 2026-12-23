@@ -1,0 +1,16 @@
+{
+  "$schema": "../../node_modules/treelint/schema.json",
+  "extends": "../../treelint.jsonc",
+  "tree": {
+    "$use": "package",
+    "src/": {
+      "$required": ["index.ts"],
+      "index.ts": "Public exports",
+      "{Name:pascal}/": {
+        "$required": ["{Name}.tsx"],
+        "{Name}.tsx": "Component",
+        "{Name}.test.tsx": "Tests"
+      }
+    }
+  }
+}

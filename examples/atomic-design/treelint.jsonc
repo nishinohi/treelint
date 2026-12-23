@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/treelint/schema.json",
+  "rules": {
+    "component": {
+      "$required": ["{Name}.tsx", "index.ts"],
+      "{Name}.tsx": "Component",
+      "{Name}.test.tsx": "Tests",
+      "{Name}.stories.tsx": "Storybook stories",
+      "{Name}.module.css": "Styles",
+      "index.ts": "Public exports"
+    }
+  },
+  "tree": {
+    "src/": {
+      "$open": true,
+      "components/": {
+        "atoms/": {
+          "$description": "Smallest UI parts, such as buttons and inputs",
+          "{Name:pascal}/": { "$use": "component" }
+        },
+        "molecules/": {
+          "$description": "Small groups of atoms",
+          "{Name:pascal}/": { "$use": "component" }
+        },
+        "organisms/": {
+          "$description": "Independent sections of a page",
+          "{Name:pascal}/": { "$use": "component" }
+        },
+        "templates/": {
+          "$description": "Page layouts without data",
+          "{Name:pascal}/": { "$use": "component" }
+        }
+      }
+    }
+  }
+}

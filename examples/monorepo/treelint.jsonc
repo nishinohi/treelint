@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/treelint/schema.json",
+  "rules": {
+    "package": {
+      "$required": ["package.json", "src/"],
+      "package.json": "Manifest",
+      "tsconfig.json": "TypeScript settings",
+      "README.md": "Purpose and usage",
+      "src/": "Source code",
+      "tests/": "Tests"
+    }
+  },
+  "tree": {
+    "apps/": {
+      "$description": "Deployable applications",
+      "{app:kebab}/": { "$config": "required" }
+    },
+    "packages/": {
+      "$description": "Libraries shared by the applications",
+      // Used unless the package brings its own treelint.jsonc.
+      "{package:kebab}/": { "$use": "package", "$config": "allow" }
+    }
+  }
+}
