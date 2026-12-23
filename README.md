@@ -43,7 +43,7 @@ npx treelint check
 
 ## Configuration
 
-The config has the same shape as the directory tree.
+The config has the same shape as the directory tree. This section covers the most important parts, and the [configuration reference](docs/configuration.md) describes everything.
 
 ```jsonc
 {

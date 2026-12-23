@@ -20,6 +20,8 @@ Run treelint with the package manager of the project: `npx treelint`, `pnpm exec
 
 ## Reference
 
+This is a summary. For details, read `node_modules/treelint/docs/configuration.md`.
+
 ```jsonc
 {
   "$schema": "./node_modules/treelint/schema.json",
