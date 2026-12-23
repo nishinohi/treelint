@@ -45,10 +45,9 @@ jobs:
       matrix:
         os: [ubuntu-latest]
         node: [22, 24, 26]
-        include:
-          # One job is enough to catch file system differences, and macOS runners are slow to start.
-          - os: macos-latest
-            node: 24
+        # One job is enough to catch file system differences. It runs for pull requests only, because
+        # macOS runners are scarce, and a job that gets no runner fails the whole run.
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"macos-latest","node":24}]' || '[]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
