@@ -18,6 +18,8 @@ interface Search {
   kind: Kind;
   /** Accept a name that has to be rewritten, and stop at the closest level that has one. */
   repair: boolean;
+  /** Without repair, skip patterns such as `{name:kebab}.ts` that say little about the purpose. */
+  distinctive: boolean;
   found: Set<string>;
 }
 
@@ -29,8 +31,9 @@ export function suggestPaths(
   name: string,
   kind: Kind,
   repair: boolean,
+  distinctive = false,
 ): string[] {
-  const search: Search = { name, kind, repair, found: new Set() };
+  const search: Search = { name, kind, repair, distinctive, found: new Set() };
   let level = [{ rule, bindings, directory, path: [rule] }];
   // Breadth first, so that nearby places win when the list is cut.
   for (let depth = 0; depth < MAX_DEPTH && level.length > 0; depth++) {
@@ -53,6 +56,13 @@ export function suggestPaths(
   return [...search.found].slice(0, MAX_SUGGESTIONS);
 }
 
+/** The name itself says something, as in `use{Name:pascal}.ts`, not only the extension. */
+function isDistinctive({ tokens, rank }: Pattern): boolean {
+  if (rank === 0) return true;
+  const stem = tokens.map((token) => (token.type === "literal" ? token.value : "{}")).join("");
+  return /[A-Za-z0-9]/.test(stem.split(".")[0] ?? "");
+}
+
 /** Names captured by the pattern become unknown again, even if an outer directory bound them. */
 export function withoutCaptures(bindings: Bindings, pattern: Pattern): Bindings {
   const next: Record<string, Binding> = { ...bindings };
@@ -72,7 +82,10 @@ function collect(
     if (pattern.kind !== search.kind || pattern.rank === 2) return null;
     // Nearly any directory name fits a placeholder somewhere, which says nothing about its purpose.
     if (search.kind === "directory" && pattern.rank !== 0 && depth > 0) return null;
+    if (search.distinctive && !isDistinctive(pattern)) return null;
     if (matchPattern(pattern, search.name, bindings)) return search.name;
+    // A typo is only plausible where the entry already is.
+    if (depth > 0 && pattern.rank === 0) return null;
     return search.repair ? (repairName(pattern, search.name, bindings)?.name ?? null) : null;
   };
   const add = (path: string) => search.found.add(search.kind === "directory" ? asDirectory(path) : path);

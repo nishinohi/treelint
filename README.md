@@ -170,7 +170,7 @@ Every package can have its own `treelint.jsonc`. The closest config decides, and
 - `extends` reuses the `rules` of another file: a relative path, or a file in an installed package such as `"@acme/treelint/base.jsonc"`. The `tree` and `ignore` of that file are not inherited.
 - The `ignore` list of a parent config also applies to nested configs.
 
-You can run treelint from any directory. It uses the outermost config in the repository and prints paths relative to the current directory.
+You can run treelint from any directory. It uses the outermost config in the repository and prints paths relative to the current directory, or to the project root when some of them are elsewhere.
 
 ## Examples
 

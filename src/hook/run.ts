@@ -50,7 +50,9 @@ export function postToolUse(input: HookInput, fallbackCwd: string): Output {
   }
   const { violations } = check(project, { path: toPosix(project.root, file), kind: "file" });
   return violations.length > 0
-    ? block(formatReport(violations, { project, cwd, limit: LIMIT, rerun: "check" }))
+    ? block(
+        formatReport(violations, { project, cwd, limit: LIMIT, scope: { paths: [file], changed: false } }),
+      )
     : SILENT;
 }
 
@@ -109,8 +111,8 @@ function reportChanges(project: Project, cwd: string): string {
     if (violations.length > 0 && project.gitRoot) {
       violations = filterChanged(project, violations, changedPaths(project));
     }
-    const rerun = project.gitRoot ? "check --changed" : "check";
-    return formatReport(violations, { project, cwd, limit: LIMIT, rerun });
+    const scope = { paths: [], changed: project.gitRoot !== null };
+    return formatReport(violations, { project, cwd, limit: LIMIT, scope });
   } catch (error) {
     if (!(error instanceof ConfigError)) throw error;
     return `treelint: invalid config\n\n${error.message}\n`;

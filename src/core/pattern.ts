@@ -1,4 +1,4 @@
-import { CASE_PATTERNS, CASES, type Case, convertCase, sameWords } from "./case.ts";
+import { CASE_PATTERNS, CASES, type Case, convertCase, isTypo, sameWords, splitWords } from "./case.ts";
 
 export type Kind = "file" | "directory";
 /** Names captured so far, with the case that each one was captured in. */
@@ -176,12 +176,39 @@ export function repairName(
   bindings: Bindings,
   target?: { name: string; case: Case },
 ): { name: string; bindings: Bindings } | null {
+  if (pattern.rank === 0) {
+    const literal = formatPattern({ ...pattern, kind: "file" }, {});
+    return sameWords(literal, name) || isLiteralTypo(literal, name) ? { name: literal, bindings } : null;
+  }
+  const strict = repairSlots(pattern, name, bindings, target, false);
+  if (strict) return strict;
+  // `useToggle` is `use-toggle` without the separator, but `user` is not `use-r`.
+  const relaxed = repairSlots(pattern, name, bindings, target, true);
+  return relaxed && splitWords(relaxed.name).join() === splitWords(name).join() ? relaxed : null;
+}
+
+/** `styles.css` for `style.css`. Short names and other extensions are too likely to be intended. */
+function isLiteralTypo(literal: string, name: string): boolean {
+  const [stem = "", ...extension] = literal.split(".");
+  const [otherStem = "", ...otherExtension] = name.split(".");
+  return stem.length >= 4 && extension.join() === otherExtension.join() && isTypo(stem, otherStem);
+}
+
+function repairSlots(
+  pattern: Pattern,
+  name: string,
+  bindings: Bindings,
+  target: { name: string; case: Case } | undefined,
+  optionalSeparators: boolean,
+): { name: string; bindings: Bindings } | null {
   const slots: Token[] = [];
   let source = "";
   for (const token of pattern.tokens) {
     if (token.type === "wildcard") return null;
-    if (token.type === "literal") source += escapeRegExp(token.value);
-    else {
+    if (token.type === "literal") {
+      const literal = escapeRegExp(token.value);
+      source += optionalSeparators ? literal.replace(/^[-_]|[-_]$/g, "[-_]?") : literal;
+    } else {
       slots.push(token);
       source += token.type === "choice" ? `(${token.options.map(escapeRegExp).join("|")})` : "([^.]+?)";
     }

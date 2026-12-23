@@ -11,7 +11,7 @@ export const CASE_PATTERNS: Record<Case, string> = {
   any: ".+",
 };
 
-function splitWords(value: string): string[] {
+export function splitWords(value: string): string[] {
   return value
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .replace(/([A-Z])([A-Z][a-z])/g, "$1 $2")
@@ -44,6 +44,18 @@ export function convertCase(value: string, to: Case, from: Case = "any"): string
 }
 
 const normalize = (value: string) => value.replace(/[-_\s]/g, "").toLowerCase();
+
+/** True when the names differ by one inserted, removed or replaced character. */
+export function isTypo(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let start = 0;
+  while (start < a.length && a[start] === b[start]) start++;
+  return (
+    a.slice(start + 1) === b.slice(start + 1) ||
+    a.slice(start) === b.slice(start + 1) ||
+    a.slice(start + 1) === b.slice(start)
+  );
+}
 
 /** True when two names differ only by letter case and separators. */
 export function sameWords(a: string, b: string): boolean {

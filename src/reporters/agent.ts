@@ -1,6 +1,6 @@
 import { join as joinNative } from "node:path";
 import { displayPath, suggestionsFor, type Violation } from "../core/check.ts";
-import { asDirectory, toPosix } from "../core/paths.ts";
+import { asDirectory, isInside, toPosix } from "../core/paths.ts";
 import { formatPattern } from "../core/pattern.ts";
 import { findProject, type Project } from "../core/project.ts";
 import { quote, treelintCommand } from "./command.ts";
@@ -9,12 +9,12 @@ const MAX_EXPECTED = 10;
 
 export interface ReportOptions {
   project: Project;
-  /** Paths are printed relative to this directory, so that commands work as printed. */
+  /** Where the reader is. Paths are relative to it, or to the project root if some are elsewhere. */
   cwd: string;
   /** Maximum number of violations to describe. */
   limit: number;
-  /** Arguments that produce the same report again. */
-  rerun: string;
+  /** What was checked, to repeat the same check without a limit. Paths are absolute. */
+  scope: { paths: string[]; changed: boolean };
 }
 
 type Show = (path: string, directory?: boolean) => string;
@@ -25,11 +25,14 @@ type Group = [Violation, ...Violation[]];
  * and which commands give more detail, in as few tokens as possible.
  */
 export function formatReport(violations: Violation[], options: ReportOptions): string {
-  const { project, limit, rerun } = options;
+  const { project, limit, scope } = options;
   const [first] = violations;
   if (!first) return "";
   // From elsewhere, such as a submodule, the commands would find another project.
-  const inPlace = findProject(options.cwd).root === project.root;
+  // Paths such as "../../../docs/" are hard to read, so avoid them as well.
+  const inPlace =
+    findProject(options.cwd).root === project.root &&
+    violations.every((violation) => isInside(options.cwd, joinNative(project.root, violation.path)));
   const cwd = inPlace ? options.cwd : project.root;
   const command = `${inPlace ? "" : `cd ${quote(cwd)} && `}${treelintCommand(project)}`;
   const show: Show = (path, directory = path.endsWith("/")) => {
@@ -39,7 +42,9 @@ export function formatReport(violations: Violation[], options: ReportOptions): s
 
   const blocks = groupByRule(violations.slice(0, limit)).map((group) => describeGroup(group, show));
   const hidden = violations.length - limit;
-  if (hidden > 0) blocks.push(`... and ${hidden} more. Run: ${command} ${rerun} --limit=0`);
+  const paths = scope.paths.map((path) => quote(toPosix(cwd, path) || "."));
+  const rerun = ["check", ...paths, ...(scope.changed ? ["--changed"] : []), "--limit=0"].join(" ");
+  if (hidden > 0) blocks.push(`... and ${hidden} more. Run: ${command} ${rerun}`);
 
   const configs = new Set(violations.flatMap((v) => (v.scope.config ? [show(v.scope.config.display)] : [])));
   const next = [
@@ -53,7 +58,7 @@ export function formatReport(violations: Violation[], options: ReportOptions): s
     );
   }
   const count = `${violations.length} directory structure violation${violations.length === 1 ? "" : "s"}`;
-  return `treelint: ${count}${inPlace ? "" : ` in ${cwd}`}\n\n${blocks.join("\n\n")}\n\nNext:\n${next.join("\n")}\n`;
+  return `treelint: ${count}${inPlace ? "" : ` (paths are relative to ${cwd})`}\n\n${blocks.join("\n\n")}\n\nNext:\n${next.join("\n")}\n`;
 }
 
 function groupByRule(violations: Violation[]): Group[] {

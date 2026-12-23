@@ -57,7 +57,7 @@ export function runExplain(cwd: string, input: string): Output {
     const name = path.slice(path.lastIndexOf("/") + 1);
     const suggestions = new Set([
       ...suggestionsFor(violation),
-      ...(result.path === path ? [] : fittingPaths(scope, name, kind)),
+      ...(result.path === path ? [] : fittingPaths(scope, name, kind, true)),
     ]);
     if (suggestions.size > 0) lines.push("", "Valid locations:", ...[...suggestions].map((s) => `  ${s}`));
   }

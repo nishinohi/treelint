@@ -265,12 +265,41 @@ export function suggestionsFor({ type, path, kind, scope }: Violation): string[]
   if (type !== "unexpected" || !scope.rule) return [];
   const name = path.slice(path.lastIndexOf("/") + 1);
   const near = suggestPaths(scope.rule, scope.bindings, scope.directory, name, kind, true);
-  return near.length > 0 ? near : fittingPaths(scope, name, kind);
+  if (near.length > 0) return near;
+
+  // Directories that accept anything, such as `src/` of a package. With several
+  // of them the purpose decides, which only the reader of the report knows.
+  const open = scope.rule.entries.filter(({ pattern, directory }) => pattern.rank === 0 && directory?.open);
+  const [only] = open;
+  if (kind === "file" && only && open.length === 1) {
+    return [`${join(scope.directory, only.pattern.key)}${name}`];
+  }
+  return fittingPaths(scope, name, kind, open.length === 0);
 }
 
-export function fittingPaths(scope: Scope, name: string, kind: Kind): string[] {
+/**
+ * Places anywhere under the config where the entry fits as it is, closest first.
+ * With `generic`, patterns that match many names count too, but only in the same
+ * top-level directory: a component of one package does not belong in another app.
+ */
+export function fittingPaths(scope: Scope, name: string, kind: Kind, generic: boolean): string[] {
   if (!scope.config) return [];
-  return suggestPaths(scope.config.tree, {}, parent(scope.config.display), name, kind, false);
+  const root = parent(scope.config.display);
+  const { tree } = scope.config;
+  const found = new Set(suggestPaths(tree, {}, root, name, kind, false, true));
+  if (generic) {
+    const [top = ""] = scope.directory.slice(root === "" ? 0 : root.length + 1).split("/");
+    for (const path of suggestPaths(tree, {}, root, name, kind, false)) {
+      if (top !== "" && isWithin(path, join(root, top))) found.add(path);
+    }
+  }
+  return [...found].toSorted((a, b) => sharedDepth(b, scope.directory) - sharedDepth(a, scope.directory));
+}
+
+function sharedDepth(a: string, b: string): number {
+  const other = b.split("/");
+  const difference = a.split("/").findIndex((segment, i) => segment !== other[i]);
+  return difference === -1 ? other.length : difference;
 }
 
 export const displayPath = (path: string, kind: Kind) => (kind === "directory" ? asDirectory(path) : path);

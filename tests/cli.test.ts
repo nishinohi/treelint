@@ -122,7 +122,7 @@ describe("stop hook", () => {
     // The current directory of the agent does not limit the check.
     const first = run(root, ["hook", "stop"], { cwd: join(root, "other") });
     expect(first.status).toBe(2);
-    expect(first.stderr).toContain("create:   ../src/A/index.ts");
+    expect(first.stderr).toContain("create:   src/A/index.ts");
     expect(first.stderr).not.toContain("old.ts");
     // Claude Code does not block when a hook appears to have failed to start.
     expect(first.stderr).not.toMatch(/no such file|can't open/i);

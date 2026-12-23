@@ -8,7 +8,6 @@ import { isInside, realPath, toPosix } from "../core/paths.ts";
 import type { Kind } from "../core/pattern.ts";
 import { findProject, type Project } from "../core/project.ts";
 import { formatJson, formatReport } from "../reporters/agent.ts";
-import { quote } from "../reporters/command.ts";
 import type { Output } from "./main.ts";
 
 export interface CheckOptions {
@@ -30,9 +29,12 @@ export function runCheck(cwd: string, options: CheckOptions): Output {
   const code = violations.length > 0 ? 1 : 0;
   if (options.json) return { code, stdout: formatJson(violations, files, project) };
   if (code === 0) return { code, stdout: `treelint: OK (${files} files checked)\n` };
-  const rerun = ["check", ...options.paths.map(quote), ...(options.changed ? ["--changed"] : [])].join(" ");
+  const scope = {
+    paths: options.paths.map((path) => realPath(resolve(cwd, path))),
+    changed: options.changed,
+  };
   const limit = options.limit === 0 ? violations.length : options.limit;
-  return { code, stdout: formatReport(violations, { project, cwd, limit, rerun }) };
+  return { code, stdout: formatReport(violations, { project, cwd, limit, scope }) };
 }
 
 function checkPaths(project: Project, cwd: string, paths: string[]): CheckResult {

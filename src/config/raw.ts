@@ -108,7 +108,15 @@ function validateDirectory(
       const expected = settingProblem(key, value);
       if (expected) report(here, expected);
       if (key === "$required" && isStringArray(value)) {
-        for (const item of value) checkPattern(item, here, report);
+        for (const item of value) {
+          if (/\/./.test(item)) {
+            const [first] = item.split("/");
+            report(
+              here,
+              `"${item}" in "$required" spans several levels; put "$required" inside "${first}/" instead`,
+            );
+          } else checkPattern(item, here, report);
+        }
       }
       continue;
     }
