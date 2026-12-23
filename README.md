@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/hero.webp" alt="treelint: static directory checks for AI coding agents" width="100%">
+  <img src="docs/images/hero.webp" alt="treelint: AI-friendly directory linter" width="100%">
 </p>
 
 <p align="center">
