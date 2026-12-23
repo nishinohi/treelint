@@ -22,7 +22,7 @@ export function loadConfig(file: string, projectRoot: string): LoadedConfig {
     file,
     display,
     tree: compileTree(raw.tree ?? {}, rules, display),
-    ignore: raw.ignore?.length ? ignore().add(raw.ignore) : null,
+    ignore: raw.ignore?.length ? ignore({ ignorecase: false }).add(raw.ignore) : null,
   };
 }
 

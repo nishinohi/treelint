@@ -1,7 +1,13 @@
 import { CASE_PATTERNS, CASES, type Case, convertCase, sameWords } from "./case.ts";
 
 export type Kind = "file" | "directory";
-export type Bindings = Readonly<Record<string, string>>;
+/** Names captured so far, with the case that each one was captured in. */
+export type Bindings = Readonly<Record<string, Binding>>;
+
+export interface Binding {
+  value: string;
+  case: Case;
+}
 
 export type Token =
   | { type: "literal"; value: string }
@@ -98,13 +104,13 @@ function regex(source: string): RegExp {
 }
 
 function referenceValue(token: { name: string; case?: Case }, bindings: Bindings): string | undefined {
-  const value = bindings[token.name];
-  return value !== undefined && token.case ? convertCase(value, token.case) : value;
+  const bound = bindings[token.name];
+  return bound && token.case ? convertCase(bound.value, token.case, bound.case) : bound?.value;
 }
 
 /** Returns the bindings visible below the matched entry, or null when the name does not match. */
 export function matchPattern(pattern: Pattern, name: string, bindings: Bindings): Bindings | null {
-  const captures: string[] = [];
+  const captures: { name: string; case: Case }[] = [];
   let source = "";
   for (const token of pattern.tokens) {
     switch (token.type) {
@@ -118,7 +124,7 @@ export function matchPattern(pattern: Pattern, name: string, bindings: Bindings)
         source += `(?:${token.options.map(escapeRegExp).join("|")})`;
         break;
       case "capture":
-        captures.push(token.name);
+        captures.push(token);
         source += `(${CASE_PATTERNS[token.case]})`;
         break;
       case "reference": {
@@ -131,9 +137,9 @@ export function matchPattern(pattern: Pattern, name: string, bindings: Bindings)
   const match = regex(source).exec(name);
   if (!match) return null;
   if (captures.length === 0) return bindings;
-  const next: Record<string, string> = { ...bindings };
+  const next: Record<string, Binding> = { ...bindings };
   captures.forEach((capture, i) => {
-    next[capture] = match[i + 1] ?? "";
+    next[capture.name] = { value: match[i + 1] ?? "", case: capture.case };
   });
   return next;
 }
@@ -183,18 +189,18 @@ export function repairName(
   const match = new RegExp(`^${source}$`, "is").exec(name);
   if (!match) return null;
 
-  const next: Record<string, string> = { ...bindings };
+  const next: Record<string, Binding> = { ...bindings };
   const values: string[] = [];
   for (const [i, token] of slots.entries()) {
     const actual = match[i + 1] ?? "";
     if (token.type === "capture") {
       const value = convertCase(actual, token.case);
       if (value === "") return null;
-      next[token.name] = value;
+      next[token.name] = { value, case: token.case };
       values.push(value);
     } else if (token.type === "reference") {
       if (target?.name === token.name && next[token.name] === undefined) {
-        next[token.name] = convertCase(actual, target.case);
+        next[token.name] = { value: convertCase(actual, target.case), case: target.case };
       }
       const value = referenceValue(token, next);
       if (!value || !sameWords(value, actual)) return null;

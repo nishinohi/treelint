@@ -4,20 +4,26 @@ import ignore, { type Ignore } from "ignore";
 import type { DirectoryRule, Entry } from "../config/compile.ts";
 import { type LoadedConfig, loadConfig } from "../config/load.ts";
 import { CONFIG_NAME } from "../config/raw.ts";
-import { toPosix } from "./paths.ts";
+import { type GitSettings, readGitSettings } from "./git.ts";
+import { asDirectory, parent, toPosix } from "./paths.ts";
 import { type Bindings, type Kind, matchPattern } from "./pattern.ts";
 
 export interface Project {
   /** Directory of the outermost config, or the repository root when only nested configs exist. */
   root: string;
   gitRoot: string | null;
+  /** Read on first use, because it starts a process. */
+  gitSettings(): GitSettings;
   /** Configs loaded so far, by directory relative to the root. */
   configs: ReadonlyMap<string, LoadedConfig>;
   loadConfigAt(directory: string): LoadedConfig;
 }
 
 interface IgnoreRules {
+  /** Directory that the patterns are relative to. */
   base: string;
+  /** Path from that directory to the project root, for files above the root. */
+  prefix: string;
   rules: Ignore;
 }
 
@@ -46,9 +52,14 @@ export function findProject(start: string): Project {
   }
   const root = outermost ?? gitRoot ?? start;
   const configs = new Map<string, LoadedConfig>();
+  let settings: GitSettings | undefined;
   return {
     root,
     gitRoot,
+    gitSettings() {
+      settings ??= readGitSettings(gitRoot);
+      return settings;
+    },
     configs,
     loadConfigAt(directory) {
       let config = configs.get(directory);
@@ -63,6 +74,12 @@ export function findProject(start: string): Project {
 
 export function rootScope(project: Project): Scope {
   const gitIgnores: IgnoreRules[] = [];
+  if (project.gitRoot) {
+    const prefix = toPosix(project.gitRoot, project.root);
+    for (const text of project.gitSettings().excludes) {
+      gitIgnores.push({ base: "", prefix, rules: gitRules(project, text) });
+    }
+  }
   if (project.gitRoot && project.gitRoot !== project.root) {
     // Repository-level .gitignore files above the project root still apply.
     const above: string[] = [];
@@ -70,7 +87,7 @@ export function rootScope(project: Project): Scope {
       above.unshift(dir);
       if (dir === project.gitRoot || dirname(dir) === dir) break;
     }
-    for (const dir of above) pushGitIgnore(gitIgnores, dir, toPosix(dir, project.root), true);
+    for (const dir of above) pushGitIgnore(project, gitIgnores, dir, "", toPosix(dir, project.root));
   }
   return enterDirectory(
     project,
@@ -116,7 +133,10 @@ export function enterDirectory(
       scope.rule = scope.config.tree;
       scope.bindings = {};
       if (scope.config.ignore) {
-        scope.configIgnores = [...outer.configIgnores, { base: directory, rules: scope.config.ignore }];
+        scope.configIgnores = [
+          ...outer.configIgnores,
+          { base: directory, prefix: "", rules: scope.config.ignore },
+        ];
       }
     }
   } else if (match.rule?.config === "required") {
@@ -125,20 +145,28 @@ export function enterDirectory(
 
   if (has(".gitignore")) {
     scope.gitIgnores = [...outer.gitIgnores];
-    pushGitIgnore(scope.gitIgnores, absolute, directory, false);
+    pushGitIgnore(project, scope.gitIgnores, absolute, directory, "");
   }
   return scope;
 }
 
-function pushGitIgnore(target: IgnoreRules[], absolute: string, base: string, above: boolean): void {
+const gitRules = (project: Project, text: string) =>
+  ignore({ ignorecase: project.gitSettings().ignoreCase }).add(text);
+
+function pushGitIgnore(
+  project: Project,
+  target: IgnoreRules[],
+  absolute: string,
+  base: string,
+  prefix: string,
+): void {
   let text: string;
   try {
     text = readFileSync(joinNative(absolute, ".gitignore"), "utf8");
   } catch {
     return;
   }
-  // For files above the root, `base` is a prefix to add rather than one to strip.
-  target.push({ base: above ? `+${base}` : base, rules: ignore().add(text) });
+  target.push({ base, prefix, rules: gitRules(project, text) });
 }
 
 const ALWAYS_IGNORED = new Set([".git", "node_modules", ".DS_Store"]);
@@ -148,14 +176,17 @@ export function isIgnored(scope: Scope, path: string, name: string, kind: Kind):
   // The closest file wins, and treelint's own setting wins over .gitignore.
   for (const list of [scope.configIgnores, scope.gitIgnores]) {
     for (let i = list.length - 1; i >= 0; i--) {
-      const { base, rules } = list[i] as IgnoreRules;
-      const local = base.startsWith("+")
-        ? `${base.slice(1)}/${path}`
-        : base === ""
-          ? path
-          : path.slice(base.length + 1);
-      const result = rules.test(kind === "directory" ? `${local}/` : local);
-      if (result.ignored) return true;
+      const { base, prefix, rules } = list[i] as IgnoreRules;
+      const below = base === "" ? path : path.slice(base.length + 1);
+      const local = prefix === "" ? below : `${prefix}/${below}`;
+      const result = rules.test(kind === "directory" ? asDirectory(local) : local);
+      if (result.ignored) {
+        // Ignored directories are never entered, so an ignored parent here was
+        // re-included by closer rules, such as "!generated/". That covers its content.
+        const directory = parent(local);
+        if (directory !== "" && rules.test(asDirectory(directory)).ignored) continue;
+        return true;
+      }
       if (result.unignored) return false;
     }
   }

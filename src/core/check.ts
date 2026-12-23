@@ -107,7 +107,7 @@ export function resolvePath(project: Project, path: string, kind: Kind): Resolve
 function walk(project: Project, scope: Scope, result: CheckResult, entries?: Dirent[]): void {
   const { directory, rule } = scope;
   const present: { name: string; kind: Kind }[] = [];
-  let hidden = 0;
+  const hidden: typeof present = [];
 
   if (scope.configProblem) result.violations.push(configViolation(scope));
 
@@ -116,12 +116,15 @@ function walk(project: Project, scope: Scope, result: CheckResult, entries?: Dir
     const path = join(directory, name);
     const kind = kindOf(project, path, child);
     if (isIgnored(scope, path, name, kind)) {
-      hidden++;
+      hidden.push({ name, kind });
       continue;
     }
     if (kind === "file") {
       result.files++;
-      if (name === CONFIG_NAME) continue;
+      if (name === CONFIG_NAME) {
+        present.push({ name, kind });
+        continue;
+      }
     }
     const found = classify(scope, name, kind);
     if (found.type === "unexpected") {
@@ -143,9 +146,10 @@ function walk(project: Project, scope: Scope, result: CheckResult, entries?: Dir
     }
   }
 
-  if (!rule || (present.length === 0 && hidden > 0)) return;
+  if (!rule || (present.length === 0 && hidden.length > 0)) return;
   for (const pattern of rule.required) {
-    const exists = present.some(
+    // An ignored file is not checked, but it does exist.
+    const exists = [...present, ...hidden].some(
       ({ name, kind }) => kind === pattern.kind && matchPattern(pattern, name, scope.bindings),
     );
     if (exists) continue;
@@ -212,18 +216,41 @@ function contentOf(project: Project, scope: Scope, directory: string): Content {
   return content;
 }
 
+/** True when `accept` holds for every file below the directory that is not ignored. */
+function everyFile(
+  project: Project,
+  scope: Scope,
+  directory: string,
+  accept: (path: string) => boolean,
+): boolean {
+  return readDirectory(project, directory).every((child) => {
+    const path = join(directory, child.name);
+    const kind = kindOf(project, path, child);
+    if (isIgnored(scope, path, child.name, kind)) return true;
+    if (kind === "directory" && !child.isSymbolicLink()) return everyFile(project, scope, path, accept);
+    return accept(path);
+  });
+}
+
 /** Keeps the violations that the given changes caused, so that older ones do not block new work. */
 export function filterChanged(project: Project, violations: Violation[], changes: ChangedPaths): Violation[] {
   // Git does not list empty directories, so an empty one always counts as new.
   const isEmpty = (scope: Scope, directory: string) =>
     directory !== "" && contentOf(project, scope, directory) === "empty";
 
+  const added = new Set(changes.added);
+  const isAdded = (path: string): boolean => added.has(path) || (path !== "" && isAdded(parent(path)));
+  // Git lists staged files one by one, so a new directory shows only in its content.
+  const isNew = (scope: Scope, directory: string) =>
+    changes.added.some((path) => isWithin(path, directory)) && everyFile(project, scope, directory, isAdded);
+
   return violations.filter(({ type, path, kind, directory, scope }) => {
     if (type === "missing" || type === "config-missing") {
       return (
         changes.added.some((added) => parent(added) === directory || isWithin(directory, added)) ||
         changes.deleted.some((deleted) => parent(deleted) === directory || isWithin(deleted, path)) ||
-        isEmpty(scope, directory)
+        isEmpty(scope, directory) ||
+        isNew(scope, directory)
       );
     }
     return (

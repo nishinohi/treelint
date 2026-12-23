@@ -62,7 +62,8 @@ export function compileTree(
     // A plain `{ "$use": "x" }` shares the rule itself, which keeps recursive rules small.
     const shared =
       typeof raw.$use === "string" && Object.keys(raw).length === 1 ? rules[raw.$use] : undefined;
-    if (shared) return compile(shared, isRoot);
+    // The root has a different default for `$open`, so it must stay separate.
+    if (shared && !isRoot) return compile(shared, false);
     const keys = Object.keys(merged).filter((key) => !isSetting(key));
     const required = [...new Set((merged.$required as string[]) ?? [])];
     const open = (merged.$open as boolean | undefined) ?? (isRoot || keys.length === 0);

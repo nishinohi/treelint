@@ -1,6 +1,7 @@
 import type { DirectoryRule } from "../config/compile.ts";
 import { asDirectory, join } from "./paths.ts";
 import {
+  type Binding,
   type Bindings,
   formatPattern,
   type Kind,
@@ -54,7 +55,7 @@ export function suggestPaths(
 
 /** Names captured by the pattern become unknown again, even if an outer directory bound them. */
 export function withoutCaptures(bindings: Bindings, pattern: Pattern): Bindings {
-  const next: Record<string, string> = { ...bindings };
+  const next: Record<string, Binding> = { ...bindings };
   for (const token of pattern.tokens) if (token.type === "capture") delete next[token.name];
   return next;
 }

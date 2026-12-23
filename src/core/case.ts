@@ -22,7 +22,11 @@ function splitWords(value: string): string[] {
 
 const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
-export function convertCase(value: string, to: Case): string {
+/** `from` is the case the value was written in. It tells the constant `MAX` from the pascal name `URL`. */
+export function convertCase(value: string, to: Case, from: Case = "any"): string {
+  if (from === "constant" && to !== "constant" && to !== "any") {
+    return convertCase(value.toLowerCase().replaceAll("_", "-"), to);
+  }
   if (to === "any" || new RegExp(`^${CASE_PATTERNS[to]}$`).test(value)) return value;
   const words = splitWords(value);
   switch (to) {

@@ -28,7 +28,7 @@ test.each([
 
 test("captures are repeated by references, optionally in another case", () => {
   const bindings = matches("{Name:pascal}/", "UserCard");
-  expect(bindings).toEqual({ Name: "UserCard" });
+  expect(bindings).toEqual({ Name: { value: "UserCard", case: "pascal" } });
   expect(matches("{Name}.tsx", "UserCard.tsx", bindings ?? {})).not.toBeNull();
   expect(matches("{Name}.tsx", "Other.tsx", bindings ?? {})).toBeNull();
   expect(matches("{Name|kebab}.css", "user-card.css", bindings ?? {})).not.toBeNull();

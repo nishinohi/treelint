@@ -1,5 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import { env } from "node:process";
 import { UsageError } from "../config/errors.ts";
 import { isInside, toPosix } from "./paths.ts";
 import type { Project } from "./project.ts";
@@ -8,6 +11,66 @@ import type { Project } from "./project.ts";
 export interface ChangedPaths {
   added: string[];
   deleted: string[];
+}
+
+export interface GitSettings {
+  ignoreCase: boolean;
+  /** Content of the ignore files outside the working tree, from lowest to highest priority. */
+  excludes: string[];
+}
+
+export function readGitSettings(gitRoot: string | null): GitSettings {
+  if (!gitRoot) return { ignoreCase: false, excludes: [] };
+  const values = new Map<string, string>();
+  try {
+    const output = execFileSync(
+      "git",
+      ["config", "-z", "--get-regexp", "^core\\.(ignorecase|excludesfile)$"],
+      { cwd: gitRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    );
+    for (const field of output.split("\0")) {
+      const [key = "", ...value] = field.split("\n");
+      values.set(key, value.join("\n"));
+    }
+  } catch {
+    // Git is not installed, or neither value is set.
+  }
+  const globalFile =
+    values.get("core.excludesfile") ?? join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "git/ignore");
+  const files = [
+    resolve(gitRoot, globalFile.replace(/^~(?=\/)/, homedir())),
+    join(commonGitDirectory(gitRoot), "info/exclude"),
+  ];
+  return {
+    ignoreCase: values.get("core.ignorecase") === "true",
+    excludes: files.map((file) => readText(file)).filter((text) => text !== null),
+  };
+}
+
+/** In worktrees and submodules, `.git` is a file that points to the real directory. */
+function linkedGitDirectory(gitRoot: string): string | null {
+  const target = readText(join(gitRoot, ".git"))?.match(/^gitdir: (.+)$/m)?.[1];
+  return target ? resolve(gitRoot, target) : null;
+}
+
+function commonGitDirectory(gitRoot: string): string {
+  const directory = linkedGitDirectory(gitRoot) ?? join(gitRoot, ".git");
+  const common = readText(join(directory, "commondir"));
+  return common ? resolve(directory, common.trim()) : directory;
+}
+
+/** Worktrees have a "commondir" file, submodules do not. */
+export function isWorktree(gitRoot: string): boolean {
+  const directory = linkedGitDirectory(gitRoot);
+  return directory !== null && readText(join(directory, "commondir")) !== null;
+}
+
+function readText(file: string): string | null {
+  try {
+    return readFileSync(file, "utf8");
+  } catch {
+    return null;
+  }
 }
 
 export function changedPaths(project: Project): ChangedPaths {
@@ -26,6 +89,8 @@ export function changedPaths(project: Project): ChangedPaths {
   }
   return parseStatus(output, (path) => {
     const absolute = join(gitRoot, path);
+    // Git lists a new directory once, so the whole project can be inside a listed path.
+    if (isInside(absolute, root)) return "";
     return isInside(root, absolute) ? toPosix(root, absolute) : null;
   });
 }
