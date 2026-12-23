@@ -4,10 +4,11 @@ import { UsageError } from "../config/errors.ts";
 import { CONFIG_NAME } from "../config/raw.ts";
 import { type CheckResult, check, filterChanged } from "../core/check.ts";
 import { changedPaths } from "../core/git.ts";
-import { isInside, toPosix } from "../core/paths.ts";
+import { isInside, realPath, toPosix } from "../core/paths.ts";
 import type { Kind } from "../core/pattern.ts";
 import { findProject, type Project } from "../core/project.ts";
 import { formatJson, formatReport } from "../reporters/agent.ts";
+import { quote } from "../reporters/command.ts";
 import type { Output } from "./main.ts";
 
 export interface CheckOptions {
@@ -29,8 +30,9 @@ export function runCheck(cwd: string, options: CheckOptions): Output {
   const code = violations.length > 0 ? 1 : 0;
   if (options.json) return { code, stdout: formatJson(violations, files, project) };
   if (code === 0) return { code, stdout: `treelint: OK (${files} files checked)\n` };
+  const rerun = ["check", ...options.paths.map(quote), ...(options.changed ? ["--changed"] : [])].join(" ");
   const limit = options.limit === 0 ? violations.length : options.limit;
-  return { code, stdout: formatReport(violations, { project, cwd, limit }) };
+  return { code, stdout: formatReport(violations, { project, cwd, limit, rerun }) };
 }
 
 function checkPaths(project: Project, cwd: string, paths: string[]): CheckResult {
@@ -53,10 +55,12 @@ function checkPaths(project: Project, cwd: string, paths: string[]): CheckResult
 }
 
 export function locate(project: Project, absolute: string): string {
-  if (!isInside(project.root, absolute)) {
+  // The root is a real path, but the given one may lead there through a link.
+  const path = isInside(project.root, absolute) ? absolute : realPath(absolute);
+  if (!isInside(project.root, path)) {
     throw new UsageError(`path is outside the project root ${project.root}: ${absolute}`);
   }
-  return toPosix(project.root, absolute);
+  return toPosix(project.root, path);
 }
 
 export const noConfig = (project: Project) =>

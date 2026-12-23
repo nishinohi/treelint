@@ -1,10 +1,10 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { UsageError } from "../config/errors.ts";
 import { check, resolvePath } from "../core/check.ts";
 import { asDirectory, isWithin, toPosix } from "../core/paths.ts";
 import { findProject } from "../core/project.ts";
-import { treelintCommand } from "../reporters/command.ts";
+import { quote, treelintCommand } from "../reporters/command.ts";
 import { renderTree } from "../reporters/tree.ts";
 import { locate, noConfig } from "./check.ts";
 import type { Output } from "./main.ts";
@@ -19,6 +19,14 @@ export interface TreeOptions {
 
 export function runTree(cwd: string, options: TreeOptions): Output {
   const project = findProject(cwd);
+  if (
+    options.path !== undefined &&
+    statSync(resolve(cwd, options.path), { throwIfNoEntry: false })?.isFile()
+  ) {
+    throw new UsageError(
+      `${options.path} is a file; run: ${treelintCommand(project)} explain ${quote(options.path)}`,
+    );
+  }
   const path = options.path === undefined ? "" : locate(project, resolve(cwd, options.path));
   const target = resolvePath(project, path, "directory");
   if (target.status === "ignored") throw new UsageError(`${asDirectory(target.path)} is ignored`);

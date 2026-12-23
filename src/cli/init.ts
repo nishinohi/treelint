@@ -1,8 +1,8 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { UsageError } from "../config/errors.ts";
-import { CONFIG_NAME } from "../config/raw.ts";
+import { CONFIG_NAME, isSetting } from "../config/raw.ts";
 import type { Output } from "./main.ts";
 
 const SKILL = "treelint-config";
@@ -17,38 +17,52 @@ export function runInit(cwd: string, options: { skill: boolean; hooks: boolean }
   if (existsSync(config)) {
     messages.push(`${CONFIG_NAME} already exists, left unchanged`);
   } else {
-    writeFileSync(config, starterConfig(cwd));
+    const { text, skipped } = starterConfig(cwd);
+    writeFileSync(config, text);
     messages.push(`created ${CONFIG_NAME}`);
+    if (skipped.length > 0) {
+      messages.push(
+        `src/ is left open, because these names cannot be written exactly: ${skipped.join(", ")}`,
+      );
+    }
   }
   if (options.skill) {
     const target = join(cwd, ".claude/skills", SKILL);
-    // The built file is dist/cli.js, one level below the package root.
-    cpSync(fileURLToPath(new URL(`../skills/${SKILL}`, import.meta.url)), target, { recursive: true });
-    messages.push(`installed the skill in .claude/skills/${SKILL}`);
+    if (existsSync(target)) {
+      messages.push(`.claude/skills/${SKILL} already exists, left unchanged; delete it first to update it`);
+    } else {
+      // The built file is dist/cli.js, one level below the package root.
+      cpSync(fileURLToPath(new URL(`../skills/${SKILL}`, import.meta.url)), target, { recursive: true });
+      messages.push(`installed the skill in .claude/skills/${SKILL}`);
+    }
   }
   if (options.hooks) messages.push(addHooks(cwd));
   return { code: 0, stdout: `${messages.map((message) => `treelint: ${message}`).join("\n")}\n` };
 }
 
 /** Describes what already exists one level below src/, so that the first check passes. */
-function starterConfig(cwd: string): string {
-  const children = existsSync(join(cwd, "src"))
-    ? readdirSync(join(cwd, "src"), { withFileTypes: true })
-        .filter(
-          (entry) =>
-            entry.name !== ".DS_Store" &&
-            entry.name !== "node_modules" &&
-            !/[{}*]|^\$[A-Za-z]*$/.test(entry.name),
-        )
-        .map((entry) => (entry.isDirectory() ? `${entry.name}/` : entry.name))
-        .sort()
+function starterConfig(cwd: string): { text: string; skipped: string[] } {
+  const directory = join(cwd, "src");
+  const names = existsSync(directory)
+    ? readdirSync(directory).filter((name) => name !== ".DS_Store" && name !== "node_modules")
     : [];
-  const src = children.map((name) => `      ${JSON.stringify(name)}: ""`).join(",\n");
-  const tree =
-    children.length > 0
-      ? `    "src/": {\n${src}\n    }`
-      : `    // "src/": { "components/": "Shared UI components" }`;
-  return `{
+  const isDirectory = (name: string) =>
+    statSync(join(directory, name), { throwIfNoEntry: false })?.isDirectory() === true;
+  // Braces and asterisks have a meaning in patterns, and there is no way to escape them.
+  const skipped = names.filter((name) => /[{}*]/.test(name) || (isSetting(name) && !isDirectory(name)));
+  const entries = names
+    .filter((name) => !skipped.includes(name))
+    .map((name) => `${JSON.stringify(isDirectory(name) ? `${name}/` : name)}: ""`)
+    .sort();
+  if (skipped.length > 0) entries.unshift(`"$open": true`);
+
+  let tree = `    // "src/": { "components/": "Shared UI components" }`;
+  if (names.includes(CONFIG_NAME)) tree = `    "src/": { "$config": "allow" }`;
+  else if (entries.length > 0) tree = `    "src/": {\n      ${entries.join(",\n      ")}\n    }`;
+  return { text: renderStarter(tree), skipped: names.includes(CONFIG_NAME) ? [] : skipped };
+}
+
+const renderStarter = (tree: string) => `{
   "$schema": "./node_modules/treelint/schema.json",
   // Uses .gitignore syntax. Files ignored by Git are skipped already.
   "ignore": [],
@@ -59,7 +73,6 @@ ${tree}
   }
 }
 `;
-}
 
 interface HookGroup {
   matcher?: string;
@@ -77,12 +90,12 @@ function addHooks(cwd: string): string {
     }
   }
   settings.hooks ??= {};
-  let added = 0;
+  const added: string[] = [];
   for (const { event, matcher, argument } of HOOK_EVENTS) {
     settings.hooks[event] ??= [];
     const groups = settings.hooks[event];
     const installed = groups.some((group) =>
-      group.hooks?.some((hook) => `${hook.command} ${hook.args?.join(" ")}`.includes("treelint")),
+      group.hooks?.some((hook) => isTreelintHook([hook.command, ...(hook.args ?? [])].join(" "), argument)),
     );
     if (installed) continue;
     groups.push({
@@ -96,10 +109,14 @@ function addHooks(cwd: string): string {
         },
       ],
     });
-    added++;
+    added.push(event);
   }
-  if (added === 0) return "hooks already exist in .claude/settings.json, left unchanged";
+  if (added.length === 0) return "hooks already exist in .claude/settings.json, left unchanged";
   mkdirSync(join(cwd, ".claude"), { recursive: true });
   writeFileSync(file, `${JSON.stringify(settings, null, 2)}\n`);
-  return "added PostToolUse and Stop hooks to .claude/settings.json";
+  return `added to .claude/settings.json: ${added.join(" and ")} hook`;
 }
+
+/** Matches any way to start it, e.g. "npx treelint hook stop", but not other scripts. */
+const isTreelintHook = (command: string, argument: string) =>
+  command.includes("treelint") && new RegExp(`\\shook ${argument}\\b`).test(command);

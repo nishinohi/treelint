@@ -21,7 +21,7 @@ Next:
 ```
 
 - **Any project.** treelint looks at paths only, so it works with every language and file type.
-- **Fast.** On an Apple silicon Mac, checking one file takes about 50 ms, nearly all of it Node.js startup. A project with 20,000 files takes about 0.2 s.
+- **Fast.** On an Apple silicon Mac, checking one file takes about 60 ms, most of it Node.js startup. A project with 20,000 files takes about 0.3 s.
 - **Start small.** Define one directory, and leave the rest alone.
 - **Monorepos.** Packages can have their own config.
 - **No runtime dependencies.**
@@ -38,7 +38,7 @@ npx treelint check
 
 `init` creates a `treelint.jsonc` that lists what is in `src/` today, so the first check passes, and new entries directly in `src/` are reported.
 
-- `--skill` installs a [Claude Code skill](skills/treelint-config/SKILL.md) in `.claude/skills/`. Ask the agent to "set up treelint for this project", and it will study the code, agree on the rules with you, and write the config.
+- `--skill` installs a [Claude Code skill](skills/treelint-config/SKILL.md) in `.claude/skills/`. An existing copy is kept. Ask the agent to "set up treelint for this project", and it will study the code, agree on the rules with you, and write the config.
 - `--hooks` adds the [hooks](#claude-code-hooks) to `.claude/settings.json`.
 
 ## Configuration
@@ -101,7 +101,7 @@ Any other key that starts with `$` and contains a `.` or `/`, such as `$postId.t
 
 ### Ignoring files
 
-`ignore` uses `.gitignore` syntax, relative to the config file. Files ignored by `.gitignore` are skipped already, and so are `.git`, `node_modules` and `.DS_Store`. Use a negated pattern such as `"!generated/"` to check something that Git ignores.
+`ignore` uses `.gitignore` syntax, relative to the config file. Files that Git ignores are skipped already, and so are `.git`, `node_modules` and `.DS_Store`. Use a negated pattern such as `"!generated/"` to check a directory that Git ignores, including its content.
 
 ## Commands
 
@@ -159,7 +159,7 @@ The hooks start `node` directly, because `npx` and `pnpm exec` add a few hundred
 | Missing files | Not reported, because the agent may be about to create them | Reported                                                                                     |
 | On violations | Tells the agent immediately                                 | Sends the agent back once. If problems remain after that, it can stop and you see the report |
 
-Violations that existed before do not block the agent. Changes that were committed during the session are not seen by the Stop hook, so also run `treelint check` in CI.
+Violations that existed before do not block the agent. In a submodule, the Stop hook also checks the repository around it. Changes that were committed during the session are not seen by the Stop hook, so also run `treelint check` in CI.
 
 ## Monorepos
 

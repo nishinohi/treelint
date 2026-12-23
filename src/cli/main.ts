@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
+import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { ConfigError, UsageError } from "../config/errors.ts";
 import { type HookInput, postToolUse, stop } from "../hook/run.ts";
@@ -53,6 +54,15 @@ function run(argv: string[], cwd: string): Output {
     }
     case "tree": {
       // parseArgs has no options with an optional value. "--out=" selects the default file.
+      const next = rest[rest.indexOf("--out") + 1];
+      if (
+        rest.includes("--out") &&
+        next !== undefined &&
+        !next.startsWith("-") &&
+        !statSync(resolve(cwd, next), { throwIfNoEntry: false })?.isDirectory()
+      ) {
+        throw new UsageError(`use --out=${next} to choose the file, or put the path to print before --out`);
+      }
       const args = rest.map((arg) => (arg === "--out" ? "--out=" : arg));
       const { values, positionals } = parse(args, { out: { type: "string" } });
       if (positionals.length > 1)
@@ -117,7 +127,8 @@ function main(): Output {
     if (error instanceof ConfigError)
       return { code: 2, stderr: `treelint: invalid config\n\n${error.message}\n` };
     if (error instanceof UsageError) return { code: 2, stderr: `treelint: ${error.message}\n` };
-    throw error;
+    // Exit code 1 means violations, so a crash must not use it.
+    return { code: 2, stderr: `treelint: internal error\n${(error as Error).stack}\n` };
   }
 }
 
