@@ -41,8 +41,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]
         node: [22, 24, 26]
+        include:
+          # One job is enough to catch file system differences, and macOS runners are slow to start.
+          - os: macos-latest
+            node: 24
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
