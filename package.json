@@ -1,0 +1,53 @@
+{
+  "name": "treelint",
+  "version": "0.1.0",
+  "description": "A fast directory structure linter built for AI coding agents",
+  "keywords": [
+    "lint",
+    "directory-structure",
+    "project-structure",
+    "ai-agents",
+    "claude-code",
+    "monorepo"
+  ],
+  "license": "MIT",
+  "author": "nishinohi",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nishinohi/treelint.git"
+  },
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "bin": {
+    "treelint": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "schema.json",
+    "skills",
+    "examples",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "pnpm build && vitest run",
+    "check:structure": "node dist/cli.js check",
+    "prepublishOnly": "pnpm build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^26.6.12",
+    "ajv": "^8.20.0",
+    "ignore": "^7.0.18",
+    "jsonc-parser": "^3.3.1",
+    "tsdown": "^0.23.11",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
