@@ -351,9 +351,14 @@ All examples are in [`examples/`](examples).
 pnpm install
 pnpm test            # builds, then runs the tests
 pnpm typecheck
-pnpm lint
+pnpm lint            # oxlint
+pnpm format          # Prettier
+pnpm textlint        # Markdown
+pnpm knip            # unused files, exports and dependencies
 pnpm check:structure # treelint checks itself
 ```
+
+A Claude Code Stop hook ([`scripts/stop-hook.ts`](scripts/stop-hook.ts)) runs the checks that the uncommitted changes need. For example, only textlint runs when only Markdown files changed. The hook sends the agent back at most once in a row, and then reports what is left to you. It does not run the tests.
 
 ## License
 
