@@ -56,3 +56,53 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+
+  notify:
+    name: Notify Discord
+    needs: [static-analysis, test]
+    # Runs after failures too, but not when a newer commit replaced this run.
+    # A push to develop also runs CI for its open pull request, so report only one of them.
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.head_ref != 'develop') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Send the result
+        env:
+          # A repository secret is enough: it can only post to one Discord channel.
+          WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }} # zizmor: ignore[secrets-outside-env]
+          ANALYSIS: ${{ needs.static-analysis.result }}
+          TESTS: ${{ needs.test.result }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          TITLE: ${{ github.event.pull_request.title || github.event.head_commit.message }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # Secrets are not available to pull requests from forks and Dependabot.
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "::notice::DISCORD_WEBHOOK_URL is not available, so no notification was sent."
+            exit 0
+          fi
+          if [ "$ANALYSIS" = success ] && [ "$TESTS" = success ]; then
+            status="✅ CI passed" color=3066993
+          else
+            status="❌ CI failed" color=15158332
+          fi
+          # Titles come from contributors: jq escapes them, and mentions are turned off.
+          jq -n --arg status "$status" --argjson color "$color" '{
+            allowed_mentions: { parse: [] },
+            embeds: [{
+              title: "\($status): \(env.GITHUB_REPOSITORY)",
+              url: env.RUN_URL,
+              color: $color,
+              description: (env.TITLE | split("\n")[0] // "" | .[:200]),
+              fields: [
+                { name: "Branch", value: env.BRANCH, inline: true },
+                { name: "Static analysis", value: env.ANALYSIS, inline: true },
+                { name: "Tests", value: env.TESTS, inline: true }
+              ]
+            }]
+          }' > payload.json
+          # A problem with Discord should not turn the CI red.
+          curl --silent --show-error --fail --max-time 20 --retry 2 \
+            --header "Content-Type: application/json" --data @payload.json "$WEBHOOK_URL" ||
+            echo "::warning::The Discord notification could not be sent."
