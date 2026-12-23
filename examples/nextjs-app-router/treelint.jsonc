@@ -4,7 +4,7 @@
     "route": {
       "page.tsx": "Page",
       "layout.tsx": "Layout",
-      "{special:kebab}.tsx": "loading, error, not-found and other special files",
+      "{loading,error,global-error,not-found,template,default}.tsx": "Special files",
       "route.ts": "Route handler",
       "actions.ts": "Server actions",
       "_components/": { "{Name:pascal}.tsx": "Components used by this route only" },

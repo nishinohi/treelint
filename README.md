@@ -174,9 +174,14 @@ You can run treelint from any directory. It uses the outermost config in the rep
 
 ## Examples
 
-All examples are in [`examples/`](examples).
+The [examples guide](docs/examples.md) has complete configs, with the resulting structure and explanations:
 
-### Atomic Design
+- [Atomic Design](docs/examples.md#atomic-design)
+- [Feature-based](docs/examples.md#feature-based)
+- [Next.js App Router](docs/examples.md#nextjs-app-router)
+- [Monorepo](docs/examples.md#monorepo)
+
+This is the one for Atomic Design:
 
 ```jsonc
 {
@@ -211,134 +216,6 @@ All examples are in [`examples/`](examples).
           "$description": "Page layouts without data",
           "{Name:pascal}/": { "$use": "component" }
         }
-      }
-    }
-  }
-}
-```
-
-### Feature-based
-
-```jsonc
-{
-  "$schema": "./node_modules/treelint/schema.json",
-  "rules": {
-    "module": {
-      "components/": {
-        "{Name:pascal}.tsx": "Component",
-        "{Name:pascal}.test.tsx": "Tests"
-      },
-      "hooks/": {
-        "use{Name:pascal}.ts": "React hook",
-        "use{Name:pascal}.test.ts": "Tests"
-      },
-      "utils/": {
-        "{name:kebab}.ts": "Pure functions",
-        "{name:kebab}.test.ts": "Tests"
-      }
-    }
-  },
-  "tree": {
-    "src/": {
-      "app/": "Entry point, routing and providers",
-      "features/": {
-        "$description": "One directory per business feature",
-        "{feature:kebab}/": {
-          "$use": "module",
-          "$required": ["index.ts"],
-          "index.ts": "The only file other features may import",
-          "api/": { "{name:kebab}.ts": "Requests to the server" },
-          "types.ts": "Types shared inside the feature"
-        }
-      },
-      "shared/": {
-        "$description": "Code used by several features",
-        "$use": "module"
-      },
-      "main.tsx": "Starts the application"
-    }
-  }
-}
-```
-
-### Next.js App Router
-
-```jsonc
-{
-  "$schema": "./node_modules/treelint/schema.json",
-  "rules": {
-    "route": {
-      "page.tsx": "Page",
-      "layout.tsx": "Layout",
-      "{special:kebab}.tsx": "loading, error, not-found and other special files",
-      "route.ts": "Route handler",
-      "actions.ts": "Server actions",
-      "_components/": { "{Name:pascal}.tsx": "Components used by this route only" },
-      // Matches segments, [slug], (group) and @slot.
-      "*/": { "$use": "route" }
-    }
-  },
-  "tree": {
-    "src/": {
-      "app/": {
-        "$use": "route",
-        "$required": ["layout.tsx"],
-        "globals.css": "Global styles",
-        "favicon.ico": "Icon"
-      },
-      "components/": { "{Name:pascal}.tsx": "Components shared between routes" },
-      "lib/": "Code that is not tied to React"
-    }
-  }
-}
-```
-
-### Monorepo
-
-`treelint.jsonc` in the repository root:
-
-```jsonc
-{
-  "$schema": "./node_modules/treelint/schema.json",
-  "rules": {
-    "package": {
-      "$required": ["package.json", "src/"],
-      "package.json": "Manifest",
-      "tsconfig.json": "TypeScript settings",
-      "README.md": "Purpose and usage",
-      "src/": "Source code",
-      "tests/": "Tests"
-    }
-  },
-  "tree": {
-    "apps/": {
-      "$description": "Deployable applications",
-      "{app:kebab}/": { "$config": "required" }
-    },
-    "packages/": {
-      "$description": "Libraries shared by the applications",
-      // Used unless the package brings its own treelint.jsonc.
-      "{package:kebab}/": { "$use": "package", "$config": "allow" }
-    }
-  }
-}
-```
-
-`packages/ui/treelint.jsonc`:
-
-```jsonc
-{
-  "$schema": "../../node_modules/treelint/schema.json",
-  "extends": "../../treelint.jsonc",
-  "tree": {
-    "$use": "package",
-    "src/": {
-      "$required": ["index.ts"],
-      "index.ts": "Public exports",
-      "{Name:pascal}/": {
-        "$required": ["{Name}.tsx"],
-        "{Name}.tsx": "Component",
-        "{Name}.test.tsx": "Tests"
       }
     }
   }

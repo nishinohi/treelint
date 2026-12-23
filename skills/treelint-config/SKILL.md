@@ -20,7 +20,7 @@ Run treelint with the package manager of the project: `npx treelint`, `pnpm exec
 
 ## Reference
 
-This is a summary. For details, read `node_modules/treelint/docs/configuration.md`.
+This is a summary. For details, read `node_modules/treelint/docs/configuration.md`. For complete configs of common structures, read `node_modules/treelint/docs/examples.md`.
 
 ```jsonc
 {

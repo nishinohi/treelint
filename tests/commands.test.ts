@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { runExplain } from "../src/cli/explain.ts";
 import { runTree } from "../src/cli/tree.ts";
-import { check, resolvePath } from "../src/core/check.ts";
+import { resolvePath, suggestionsFor } from "../src/core/check.ts";
 import { findProject } from "../src/core/project.ts";
 import { createProject } from "./helpers.ts";
 
@@ -74,60 +74,50 @@ test("explain covers every outcome", () => {
   expect(wrong).toContain("Valid locations:\n  src/ui/Card/Card.tsx\n");
 });
 
-describe("examples", () => {
+describe("the examples guide", () => {
+  const guide = readFileSync("docs/examples.md", "utf8");
   const load = (name: string) => {
     const root = createProject({});
     cpSync(join("examples", name), root, { recursive: true });
-    return findProject(root);
+    return root;
   };
 
   test.each([
-    [
-      "atomic-design",
-      ["src/components/atoms/Button/Button.stories.tsx", "src/App.tsx"],
-      ["src/components/Button.tsx", "src/components/atoms/Button/Card.tsx"],
-    ],
-    [
-      "feature-based",
-      [
-        "src/features/user-profile/hooks/useUser.ts",
-        "src/features/cart/index.ts",
-        "src/shared/utils/format-date.ts",
-      ],
-      ["src/features/Cart/index.ts", "src/features/cart/hooks/cart.ts", "src/utils/a.ts"],
-    ],
-    [
-      "nextjs-app-router",
-      [
-        "src/app/(shop)/[slug]/page.tsx",
-        "src/app/not-found.tsx",
-        "src/app/blog/_components/Post.tsx",
-        "src/app/globals.css",
-      ],
-      ["src/app/blog/Post.tsx", "src/app/blog/globals.css"],
-    ],
-    [
-      "monorepo",
-      ["packages/core/src/a.ts", "packages/ui/src/Button/Button.tsx", "packages/ui/package.json"],
-      ["packages/ui/src/button.tsx", "packages/core/lib/a.ts", "packages/Core/src/a.ts"],
-    ],
-  ])("%s", (name, valid, invalid) => {
-    const project = load(name);
-    for (const path of valid) expect(resolvePath(project, path, "file").status, path).toMatch(/allowed|open/);
-    for (const path of invalid) expect(resolvePath(project, path, "file").status, path).toBe("unexpected");
-    check(project); // loads every nested config
+    ["Atomic Design", "atomic-design", [""]],
+    ["Feature-based", "feature-based", [""]],
+    ["Next.js App Router", "nextjs-app-router", [""]],
+    ["Monorepo", "monorepo", ["", "packages/ui"]],
+  ])("%s is up to date", (title, name, configs) => {
+    const section = guide.split("\n## ").find((text) => text.startsWith(`${title}\n`)) ?? "";
+    for (const directory of configs) {
+      expect(section).toContain(readFileSync(join("examples", name, directory, "treelint.jsonc"), "utf8"));
+    }
+    const root = load(name);
+    expect(section).toContain(
+      `\`\`\`text\n${runTree(root, { path: undefined, out: undefined }).stdout}\`\`\``,
+    );
+
+    const project = findProject(root);
+    const rows = [...section.matchAll(/^\| `(.+?)` +\| (Allowed|Not allowed) +\| (.*?) *\|$/gm)];
+    expect(rows.length).toBeGreaterThan(5);
+    for (const [, path = "", result, suggested = ""] of rows) {
+      const resolved = resolvePath(project, path, "file");
+      expect(resolved.status === "unexpected", path).toBe(result === "Not allowed");
+      const { scope, kind } = resolved;
+      const violation = {
+        type: "unexpected",
+        kind,
+        path: resolved.path,
+        directory: scope.directory,
+        scope,
+      } as const;
+      const suggestions = resolved.status === "unexpected" ? suggestionsFor(violation) : [];
+      expect(suggested, path).toBe(suggestions.map((item) => `\`${item}\``).join(", "));
+    }
   });
 
-  test("are shown in the README exactly as tested", () => {
-    const readme = readFileSync("README.md", "utf8");
-    for (const name of [
-      "atomic-design",
-      "feature-based",
-      "nextjs-app-router",
-      "monorepo",
-      "monorepo/packages/ui",
-    ]) {
-      expect(readme, name).toContain(readFileSync(`examples/${name}/treelint.jsonc`, "utf8"));
-    }
+  test("the README shows the first example as it is", () => {
+    const example = readFileSync("examples/atomic-design/treelint.jsonc", "utf8");
+    expect(readFileSync("README.md", "utf8")).toContain(example);
   });
 });

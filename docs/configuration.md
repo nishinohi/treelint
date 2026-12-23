@@ -1,6 +1,6 @@
 # Configuration reference
 
-This page describes everything that `treelint.jsonc` can contain. For an introduction, see the [README](../README.md#configuration). For complete configs, see the [examples](../examples).
+This page describes everything that `treelint.jsonc` can contain. For an introduction, see the [README](../README.md#configuration). For complete configs, see the [examples](examples.md).
 
 ## Contents
 
