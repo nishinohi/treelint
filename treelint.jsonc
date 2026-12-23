@@ -3,30 +3,31 @@
   // The examples are configs for other projects.
   "ignore": ["/examples/"],
   "rules": {
-    "modules": { "{name:kebab}.ts": "" }
+    "modules": { "{name:kebab}.ts": "" },
   },
   "tree": {
     "src/": {
       "cli/": {
         "$description": "Commands and argument parsing",
         "$use": "modules",
-        "$required": ["main.ts"]
+        "$required": ["main.ts"],
       },
       "config/": { "$description": "Reads, validates and compiles treelint.jsonc", "$use": "modules" },
       "core/": {
         "$description": "Matching and checking; knows nothing about output formats",
-        "$use": "modules"
+        "$use": "modules",
       },
       "hook/": { "$description": "Claude Code hook input and output", "$use": "modules" },
-      "reporters/": { "$description": "Text and JSON output", "$use": "modules" }
+      "reporters/": { "$description": "Text and JSON output", "$use": "modules" },
     },
     "tests/": {
       "{name:kebab}.test.ts": "",
-      "helpers.ts": "Temporary projects for tests"
+      "helpers.ts": "Temporary projects for tests",
     },
     "skills/": {
-      "{name:kebab}/": { "$required": ["SKILL.md"] }
+      "{name:kebab}/": { "$required": ["SKILL.md"] },
     },
-    "docs/": "Documentation"
-  }
+    "scripts/": { "$description": "Development scripts, such as the Stop hook", "$use": "modules" },
+    "docs/": "Documentation",
+  },
 }

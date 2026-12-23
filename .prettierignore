@@ -1,0 +1,6 @@
+dist
+pnpm-lock.yaml
+# The README shows these files exactly as they are.
+examples
+# Prose is checked by textlint.
+*.md

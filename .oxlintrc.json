@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "node", "vitest"],
+  "categories": { "correctness": "error", "suspicious": "error", "perf": "error" },
+  "options": { "denyWarnings": true },
+  "overrides": [
+    {
+      "files": ["tests/**"],
+      "rules": {
+        "unicorn/consistent-function-scoping": "off",
+        "vitest/valid-expect": ["error", { "maxArgs": 2 }]
+      }
+    }
+  ],
+  "ignorePatterns": ["dist"]
+}

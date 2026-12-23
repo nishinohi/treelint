@@ -43,8 +43,9 @@ export function convertCase(value: string, to: Case, from: Case = "any"): string
   }
 }
 
+const normalize = (value: string) => value.replace(/[-_\s]/g, "").toLowerCase();
+
 /** True when two names differ only by letter case and separators. */
 export function sameWords(a: string, b: string): boolean {
-  const normalize = (value: string) => value.replace(/[-_\s]/g, "").toLowerCase();
   return normalize(a) === normalize(b);
 }

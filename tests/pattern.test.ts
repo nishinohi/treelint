@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { convertCase } from "../src/core/case.ts";
-import { formatPattern, matchPattern, parsePattern, repairName } from "../src/core/pattern.ts";
+import { formatPattern, matchPattern, PatternError, parsePattern, repairName } from "../src/core/pattern.ts";
 
 const matches = (key: string, name: string, bindings = {}) => matchPattern(parsePattern(key), name, bindings);
 
@@ -38,7 +38,7 @@ test("captures are repeated by references, optionally in another case", () => {
 test.each(["", "/", "../", "a/b.ts", "{Name", "{Name:title}", "{a:kebab}-{a:kebab}", "{}"])(
   "rejects %j",
   (key) => {
-    expect(() => parsePattern(key)).toThrow();
+    expect(() => parsePattern(key)).toThrow(PatternError);
   },
 );
 

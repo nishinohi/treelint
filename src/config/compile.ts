@@ -81,7 +81,7 @@ export function compileTree(
     compiled.set(raw, rule);
 
     // Requiring something implies allowing it.
-    for (const key of [...keys, ...required.filter((key) => !keys.includes(key))]) {
+    for (const key of [...keys, ...required.filter((name) => !keys.includes(name))]) {
       const value = merged[key] ?? "";
       const pattern = parsePattern(key);
       const directory =
@@ -120,7 +120,7 @@ export function compileTree(
 function checkReferences(root: DirectoryRule, display: string): void {
   const visited = new Map<DirectoryRule, Set<string>>();
   const visit = (rule: DirectoryRule, bound: ReadonlySet<string>, path: string) => {
-    const key = [...bound].sort().join();
+    const key = [...bound].toSorted().join();
     const seen = visited.get(rule) ?? new Set();
     if (seen.has(key)) return;
     visited.set(rule, seen.add(key));

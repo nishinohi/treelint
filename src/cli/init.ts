@@ -53,7 +53,7 @@ function starterConfig(cwd: string): { text: string; skipped: string[] } {
   const entries = names
     .filter((name) => !skipped.includes(name))
     .map((name) => `${JSON.stringify(isDirectory(name) ? `${name}/` : name)}: ""`)
-    .sort();
+    .toSorted();
   if (skipped.length > 0) entries.unshift(`"$open": true`);
 
   let tree = `    // "src/": { "components/": "Shared UI components" }`;

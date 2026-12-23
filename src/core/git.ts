@@ -96,7 +96,7 @@ export function changedPaths(project: Project): ChangedPaths {
 }
 
 /** Content edits are skipped: they cannot change the structure. */
-export function parseStatus(output: string, locate: (path: string) => string | null): ChangedPaths {
+function parseStatus(output: string, locate: (path: string) => string | null): ChangedPaths {
   const changes: ChangedPaths = { added: [], deleted: [] };
   const push = (list: string[], path: string | undefined) => {
     const located = path === undefined ? null : locate(path.replace(/\/$/, ""));

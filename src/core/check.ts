@@ -180,7 +180,7 @@ function configViolation(scope: Scope): Violation {
 
 function readDirectory(project: Project, directory: string): Dirent[] {
   try {
-    return readdirSync(joinNative(project.root, directory), { withFileTypes: true }).sort((a, b) =>
+    return readdirSync(joinNative(project.root, directory), { withFileTypes: true }).toSorted((a, b) =>
       a.name < b.name ? -1 : 1,
     );
   } catch (error) {
@@ -247,14 +247,14 @@ export function filterChanged(project: Project, violations: Violation[], changes
   return violations.filter(({ type, path, kind, directory, scope }) => {
     if (type === "missing" || type === "config-missing") {
       return (
-        changes.added.some((added) => parent(added) === directory || isWithin(directory, added)) ||
-        changes.deleted.some((deleted) => parent(deleted) === directory || isWithin(deleted, path)) ||
+        changes.added.some((item) => parent(item) === directory || isWithin(directory, item)) ||
+        changes.deleted.some((item) => parent(item) === directory || isWithin(item, path)) ||
         isEmpty(scope, directory) ||
         isNew(scope, directory)
       );
     }
     return (
-      changes.added.some((added) => isWithin(added, path) || isWithin(path, added)) ||
+      changes.added.some((item) => isWithin(item, path) || isWithin(path, item)) ||
       (kind === "directory" && isEmpty(scope, path))
     );
   });
