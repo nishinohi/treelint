@@ -125,6 +125,7 @@ The config has the same shape as the directory tree, so you can read it like one
 ```
 
 - A key that ends with `/` is a directory, and any other key is a file. Each key is one level
+- A directory with an object value accepts only the listed entries
 - Files in a directory with a string value are not checked. The string is shown as a hint
 - The top level of `tree` accepts entries that are not listed, so you do not have to describe every file in the project root
 
