@@ -121,3 +121,15 @@ describe("the examples guide", () => {
     expect(readFileSync("README.md", "utf8")).toContain(example);
   });
 });
+
+test("the Japanese README has the same structure and code as the English one", () => {
+  const outline = (file: string) => {
+    const text = readFileSync(file, "utf8");
+    const code = text.match(/^```\w+\n[\s\S]*?^```$/gm) ?? [];
+    const prose = text.replace(/^```\w+\n[\s\S]*?^```$/gm, "");
+    const count = (pattern: RegExp) => prose.match(pattern)?.length ?? 0;
+    return { code, headings: prose.match(/^#+(?= )/gm), items: count(/^- /gm), rows: count(/^\|/gm) };
+  };
+  expect(outline("README.ja.md")).toEqual(outline("README.md"));
+  expect(outline("README.md").code.length).toBeGreaterThan(5);
+});

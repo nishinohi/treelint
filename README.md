@@ -15,6 +15,10 @@
   <a href="#claude-code-hooks">Claude Code hooks</a>
 </p>
 
+<p align="center">
+  English · <a href="README.ja.md">日本語</a>
+</p>
+
 **A linter for your directory structure.** Describe where files belong. When one lands in the wrong place, treelint reports it, and suggests the right path whenever it can work one out.
 
 Write the structure down once, in the shape it already has:
