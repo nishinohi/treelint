@@ -1,5 +1,4 @@
 ---
-
 name: treelint-config
 description: Create or change treelint.jsonc, the file that defines the allowed directory structure of a project. Use when the user wants to set up treelint, define or enforce a directory structure, add rules for a new directory or package, or change rules that treelint reports as violated.
 ---
