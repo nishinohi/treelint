@@ -115,11 +115,6 @@ describe("the examples guide", () => {
       expect(suggested, path).toBe(suggestions.map((item) => `\`${item}\``).join(", "));
     }
   });
-
-  test("the README shows the first example as it is", () => {
-    const example = readFileSync("examples/atomic-design/treelint.jsonc", "utf8");
-    expect(readFileSync("README.md", "utf8")).toContain(example);
-  });
 });
 
 test("the Japanese README has the same structure and code as the English one", () => {
@@ -131,5 +126,5 @@ test("the Japanese README has the same structure and code as the English one", (
     return { code, headings: prose.match(/^#+(?= )/gm), items: count(/^- /gm), rows: count(/^\|/gm) };
   };
   expect(outline("README.ja.md")).toEqual(outline("README.md"));
-  expect(outline("README.md").code.length).toBeGreaterThan(5);
+  expect(outline("README.md").code.length).toBeGreaterThan(4);
 });

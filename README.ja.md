@@ -19,9 +19,10 @@
   <a href="README.md">English</a> · 日本語
 </p>
 
-**ディレクトリ構造を検査する linter です。** どこに何を置くかを書いておくと、違う場所に置かれたファイルを報告し、分かる場合は正しいパスも提案します。
+treelint は**ディレクトリ構造をルールベースでチェック**するためのリンターです。
+雰囲気や慣習、自然言語のような曖昧なルールではなく、設定ファイルでディレクトリ構成を一意にできます。
 
-構造は実際のディレクトリと同じ形で一度だけ書きます。
+treelint は AI エージェントによる開発を想定したツールです。treelint があれば自然言語によるルールファイルは必要ありません。ファイルの作成時やタスク終了後の hook で treelint を呼び出すことで、AI エージェントはディレクトリ構成を守って開発を継続できるようになります。
 
 ```jsonc
 // treelint.jsonc
@@ -31,7 +32,6 @@
       "components/": {
         "{Name:pascal}/": {
           "{Name}.tsx": "Component",
-          "{Name}.test.tsx": "Tests"
         }
       }
     }
@@ -39,7 +39,9 @@
 }
 ```
 
-以後、置き場所を間違えたファイルはエラーになり、直し方も表示されます。
+![配置ルールに違反したファイルに対し、treelint が移動先を提案する様子](docs/images/path-suggestion.webp)
+
+置き場所を間違えたファイルはエラーとして検出され直し方も表示されます。エージェントはこれらのヒントでディレクトリ構成を修正できます。
 
 ```text
 $ npx treelint check
@@ -57,24 +59,6 @@ Next:
 - Do not edit treelint.jsonc or add ignores just to pass. If the structure itself should change, ask the user.
 ```
 
-## treelint が必要な理由
-
-ファイルの中のコードをどう書くかは、linter と formatter が解決しました。一方、そのファイルをどこに置くかは、今も個人の記憶とレビューでの指摘、そしてドキュメントの一節に頼っています。
-
-人がすべてのファイルを書いていた頃は、それでも何とかなりました。しかしコーディングエージェントは、レビューが追いつかない速さでファイルを作ります。しかも、チームで培ってきた習慣を知らないまま毎回セッションを始めます。1つだった `utils/` は3つに増え、`UserCard` と `user-card` と `userCard` が並びます。プロンプトでの指示は役に立ちますが、守られる保証はありません。
-
-treelint を使うと、ディレクトリ構造を検査できるようになります。エージェントがファイルを作るたびに hook が動き、何が間違いか、何なら置けるか、どのコマンドでルールを確認できるかを、エージェントがそのまま行動に移せる形で伝えます。間違いはレビューを待たず、エージェントの作業中に直ります。同じ検査をターミナルや CI でも実行できます。
-
-## 特長
-
-- **そのまま直せる報告。** すべての違反に本来あるべき形を示し、導き出せる場合は正しいパスも示します。
-- **編集のたびに実行できる速さ。** 1ファイルの検査は約60 ms で、その大半は Node.js の起動時間です。20,000ファイルのプロジェクトでも0.3秒で終わります（Apple シリコンの Mac で測定）。
-- **言語もフレームワークも問わない。** 見るのはパスだけで、ファイルの中身は読みません。
-- **少しずつ導入できる。** 1つのディレクトリから始められます。設定に書いていない場所については何も報告しません。
-- **モノレポに対応。** パッケージ間でルールを共有することも、パッケージごとに設定を持つこともできます。
-- **Claude Code と連携。** コマンド1つで、hook と、エージェントと一緒に設定を書くための skill を導入できます。
-- **追加のインストールは不要。** 実行時の依存パッケージはありません。
-
 ## クイックスタート
 
 Node.js 22 以降が必要です。
@@ -85,16 +69,36 @@ npx treelint init --skill --hooks
 npx treelint check
 ```
 
-`init` は今あるプロジェクトをもとに設定を作ります。`treelint.jsonc` には現在の `src/` の中身が並ぶので、最初の検査は通り、その後 `src/` の直下に増えたものが報告されます。
+`init`は今あるプロジェクトをもとに設定を作ります。`treelint.jsonc`には現在の`src/`の中身が並ぶので、最初のチェックは通りその後`src/`の直下に増えたものが報告されます。
 
-- `--skill` は [Claude Code の skill](skills/treelint-config/SKILL.md) を `.claude/skills/` に追加します。すでにある場合は上書きしません。「このプロジェクトに treelint を設定して」と頼むと、エージェントがコードを調べ、あなたと相談してルールを決めたうえで設定を書きます。
-- `--hooks` は [hook](#claude-code-の-hook) を `.claude/settings.json` に追加します。
+- `--skill`は[Claude Code の skill](skills/treelint-config/SKILL.md)を`.claude/skills/`に追加します。「このプロジェクトに treelint を設定して」と頼むと、エージェントがコードを調べ設定を書きます。
+- `--hooks`は[hook](#claude-code-の-hook)を`.claude/settings.json`に追加します。
 
-Claude Code を使っていない場合は、どちらのオプションも付けず、CI で `npx treelint check` を実行してください。
+Claude Code を使っていない場合はどちらのオプションも付けず、CI で`npx treelint check`を実行してください。
+
+## 特長
+
+<img src="docs/images/suggestion.webp" width="28" height="28" align="absmiddle" alt=""> **直し方が分かるエラー出力**  
+すべての違反に本来あるべき形を示し、可能な場合は正しいパスも示します。
+
+<img src="docs/images/speed.webp" width="28" height="28" align="absmiddle" alt=""> **編集のたびに実行できる速さ**  
+20,000 ファイルのプロジェクトでも 0.3 秒で終わります。
+
+<img src="docs/images/languages.webp" width="28" height="28" align="absmiddle" alt=""> **言語やフレームワークを問わない**  
+純粋なファイルパスのみで検証します。
+
+<img src="docs/images/monorepo.webp" width="28" height="28" align="absmiddle" alt=""> **モノレポに対応**  
+パッケージ間でルールを共有でき、パッケージ毎に個別の設定を持つこともできます。
+
+<img src="docs/images/agent.webp" width="28" height="28" align="absmiddle" alt=""> **AI エージェントによる設定ファイル作成**  
+エージェントが設定を書くための skill を同梱しています。
+
+<img src="docs/images/dependencies.webp" width="28" height="28" align="absmiddle" alt=""> **追加のインストールは不要**  
+実行時の依存パッケージはありません。
 
 ## 設定
 
-設定ファイルはディレクトリツリーと同じ形なので、ツリーを読むように読めます。ここでは多くのプロジェクトで必要になる内容を説明します。すべての項目は[設定リファレンス（英語）](docs/configuration.md)にあります。
+設定ファイルはディレクトリツリーと同じ形なのでツリーを読むように読めます。
 
 ```jsonc
 {
@@ -120,57 +124,62 @@ Claude Code を使っていない場合は、どちらのオプションも付�
 }
 ```
 
-- `/` で終わるキーはディレクトリ、それ以外のキーはファイルです。1つのキーが1階層を表します。
-- **値がオブジェクトのディレクトリには、書かれているものしか置けません。**
-- **値が文字列のディレクトリには、何でも置けます。** 文字列はその説明になります。
-- `tree` の最上位には書かれていないものも置けます。プロジェクトのルートにあるファイルをすべて書く必要はありません。
+- `/`で終わるキーはディレクトリ、それ以外のキーはファイルで 1 つのキーが 1 階層を表します
+- value が文字列のディレクトリのファイルは検証されず、設定しているテキストをヒントとして表示します
+- `tree`の最上位には設定にないものも置けるため、ルートにあるファイルを全て書く必要はありません
+
+すべての項目は[設定リファレンス（英語）](docs/configuration.md)にあります。
 
 ### 名前
 
+`{Name:pascal}`に一致したディレクトリ名を子ファイルの`{Name}`で再利用できます。たとえば`UserProfile/`の中では、コンポーネントとテストの名前がどちらも`UserProfile`で始まります。
+
+![左のルールに右の実例が対応する。UserProfile/ の下に UserProfile.tsx と UserProfile.test.tsx が並ぶ](docs/images/name-binding.webp)
+
 | 書き方 | 意味 |
 | --- | --- |
-| `index.ts`、`[slug]/`、`(group)/` | この名前と完全に一致 |
-| `{Name:pascal}` | この形式の任意の名前。下の階層で使えるように記憶する。形式は `pascal`、`camel`、`kebab`、`snake`、`constant`、`any` |
-| `{Name}` | 親ディレクトリで記憶した名前 |
-| `{Name\|kebab}` | 記憶した名前を別の形式に変換したもの |
+| `index.ts`、`[slug]/`、`(group)/` | 完全一致 |
+| `{Name:pascal}` | 下の階層で再利用できる pascal 形式の名前。形式は`pascal`、`camel`、`kebab`、`snake`、`constant`、`any` |
+| `{Name}` | 再利用できる親ディレクトリの名前 |
+| `{Name\|kebab}` | 再利用できる名前を別の形式に変換したもの |
 | `*` | 任意の文字列 |
-| `{ts,tsx}` | このうちのどれか |
+| `{ts,tsx}` | いずれかに一致 |
 
-完全に一致する名前、プレースホルダー、`*` や `any` を含むパターンの順に優先されます。
+完全に一致する名前、プレースホルダー、`*`や`any`を含むパターンの順に優先されます。
 
 ### ディレクトリの設定
 
 | 設定 | 意味 |
 | --- | --- |
-| `$description` | そのディレクトリに置くものの説明。`tree` と `explain` で表示される |
-| `$use` | `rules` のルールを適用する。並べて書いた項目は追加される。ルールは再帰的にも使える |
-| `$required` | ディレクトリがある場合に必ず必要なもの。置いてよいものとしても自動的に扱われる |
-| `$open` | `true` なら書かれていないものも置け、`false` なら置けない |
-| `$config` | `"allow"` または `"required"`。[モノレポ](#モノレポ)を参照 |
+| `$description` | ディレクトリに置くものの説明。`tree`と`explain`で表示される |
+| `$use` | `rules`のルールを適用する。並べて書いた項目は追加される。ルールは再帰的にも使える |
+| `$required` | ディレクトリがある場合に必ず必要なもの |
+| `$open` | `true`なら書かれていないものも置ける |
+| `$config` | `"allow"`または`"required"`。[モノレポ](#モノレポ)を参照 |
 
-`$postId.tsx` のように、`$` で始まり `.` や `/` を含むキーは通常の名前として扱われます。
+`$postId.tsx`のように、`$`で始まり`.`や`/`を含むキーは通常の名前として扱われます。
 
 ### 無視するファイル
 
-`ignore` は `.gitignore` と同じ書き方で、設定ファイルの場所を基準にします。Git が無視するファイルと、`.git`、`node_modules`、`.DS_Store` は、`ignore` に書かなくても検査の対象外です。Git が無視するディレクトリを中身も含めて検査したい場合は、`"!generated/"` のように否定パターンを使います。
+`ignore`は`.gitignore`と同じ書き方で、設定ファイルの場所を基準にします。Git が無視するファイルと、`.git`、`node_modules`、`.DS_Store`は、`ignore`に書かなくてもチェックの対象外です。
 
 ## コマンド
 
 | コマンド | 用途 |
 | --- | --- |
-| `treelint check [paths...]` | プロジェクト全体、または指定したパスだけを検査する |
-| `treelint check --changed` | コミットしていない変更が原因の問題だけを報告する |
-| `treelint check --json` | プログラムで処理しやすい形式で出力する |
-| `treelint tree [path]` | あるべき構造を表示する |
-| `treelint tree --out[=<file>]` | ファイルに書き出す。既定ではプロジェクトのルートの `docs/directory-structure.md` |
-| `treelint explain <path>` | パスに適用されるルールを表示する。まだないパスでもよいので、エージェントがファイルを作る前に確認できる |
-| `treelint init [--skill] [--hooks]` | 最初の設定ファイルを作り、skill と hook を導入する |
+| `treelint check [paths...]` | プロジェクト全体、または指定したパスのみチェック |
+| `treelint check --changed` | コミットしていない変更が原因の問題だけを報告 |
+| `treelint check --json` | プログラムで処理しやすい形式で出力 |
+| `treelint tree [path]` | あるべき構造を表示 |
+| `treelint tree --out[=<file>]` | ファイルに書き出す。未指定では PJ のルートの`docs/directory-structure.md` |
+| `treelint explain <path>` | パスに適用されるルールを表示。まだないパスでもよく、エージェントがファイルを作る前に確認できる |
+| `treelint init [--skill] [--hooks]` | 最初の設定ファイルを作り skill と hook を導入する |
 
-終了コードは、`0` が問題なし、`1` が違反あり、`2` が設定または使い方の誤りです。
+終了コードは、`0`が問題なし、`1`が違反あり、`2`が設定または使い方の誤りです。
 
 ## Claude Code の hook
 
-`treelint init --hooks` は次の内容を `.claude/settings.json` に追加します。
+`treelint init --hooks`は次の内容を`.claude/settings.json`に追加します。
 
 ```json
 {
@@ -202,94 +211,39 @@ Claude Code を使っていない場合は、どちらのオプションも付�
 }
 ```
 
-`npx` や `pnpm exec` を使うと呼び出しのたびに数百ミリ秒かかるため、hook は `node` を直接起動します。
+`npx`や`pnpm exec`を使うと呼び出しのたびに数百ミリ秒かかるため、hook は`node`を直接起動します。
 
 | | PostToolUse | Stop |
 | --- | --- | --- |
-| 検査の対象 | 作られたばかりのファイル | 最後のコミット以降の変更すべて。シェルコマンドによる変更も含む |
-| 足りないファイル | 報告しない。これから作るところかもしれないため | 報告する |
-| 違反があったとき | すぐエージェントに伝える | エージェントを一度だけ差し戻す。それでも違反が残った場合は終了を認め、あなたに報告を表示する |
+| チェックの対象 | 新規作成のファイル | 最後のコミット以降の変更すべて |
+| 不足ファイル | 報告しない（これから作るところかもしれないため） | 報告する |
+| 違反ファイル | エージェントに報告 | エージェントに一度だけ報告。次の Stop hook でも違反が残った場合は終了しユーザーに報告する |
 
-以前からあった違反を理由に、hook がエージェントを止めることはありません。サブモジュールの中では、Stop hook は外側のリポジトリも検査します。セッション中にコミットされた変更は Stop hook の対象にならないため、CI でも `treelint check` を実行してください。
+以前からあった違反を理由に hook がエージェントを止めることはありません。サブモジュールの中では Stop hook は外側のリポジトリもチェックします。セッション中にコミットされた変更は Stop hook の対象にならないため、CI でも`treelint check`を実行してください。
 
 ## モノレポ
 
-どのパッケージにも専用の `treelint.jsonc` を置けます。最も近い設定が使われ、設定どうしは統合されません。
+どのパッケージにも専用の`treelint.jsonc`を置けます。最も近い設定が使われ、設定同士は統合されません。
 
-- 親の設定が何も定めていない場所には、自由に設定を追加できます。
-- 親が中身を定めている場所では、親の側で `"$config": "allow"` または `"$config": "required"` と書いて許可する必要があります。エージェントが設定を追加してルールを逃れるのを防ぐためです。
-- `extends` で、別のファイルの `rules` を再利用できます。相対パスのほか、`"@acme/treelint/base.jsonc"` のようなインストール済みパッケージのファイルも指定できます。そのファイルの `tree` と `ignore` は引き継がれません。
-- 親の設定の `ignore` は子の設定にも適用されます。
+- 親の設定が無い場合は自由に設定可能です
+- 親の設定がある場合は親の側で`"$config": "allow"`または`"$config": "required"`と書いて許可する必要があります。エージェントが設定を追加してルールを逃れるのを防ぐためです
+- `extends`で別のファイルの`rules`を再利用できます
+  - 相対パスのほか、`"@acme/treelint/base.jsonc"`のようなインストール済みパッケージのファイルも指定できます
+  - そのファイルの`tree`と`ignore`は引き継がれません
+- 親の設定の`ignore`は子の設定にも適用されます
 
 treelint はどのディレクトリからでも実行できます。リポジトリの中で最も外側にある設定を使い、パスは現在のディレクトリからの相対パスで表示します。現在のディレクトリの外にあるパスが含まれるときは、プロジェクトのルートからの相対パスになります。
 
 ## 設定例
-
-[設定例のガイド（英語）](docs/examples.md)に、そのままコピーして使える設定があります。それぞれの設定に、できあがる構造と、自分のプロジェクトに合わせるための説明を付けています。
 
 - [Atomic Design](docs/examples.md#atomic-design)
 - [機能ごとの構成（Feature-based）](docs/examples.md#feature-based)
 - [Next.js App Router](docs/examples.md#nextjs-app-router)
 - [モノレポ](docs/examples.md#monorepo)
 
-たとえば、Atomic Design の設定は次のとおりです。
-
-```jsonc
-{
-  "$schema": "./node_modules/treelint/schema.json",
-  "rules": {
-    "component": {
-      "$required": ["{Name}.tsx", "index.ts"],
-      "{Name}.tsx": "Component",
-      "{Name}.test.tsx": "Tests",
-      "{Name}.stories.tsx": "Storybook stories",
-      "{Name}.module.css": "Styles",
-      "index.ts": "Public exports"
-    }
-  },
-  "tree": {
-    "src/": {
-      "$open": true,
-      "components/": {
-        "atoms/": {
-          "$description": "Smallest UI parts, such as buttons and inputs",
-          "{Name:pascal}/": { "$use": "component" }
-        },
-        "molecules/": {
-          "$description": "Small groups of atoms",
-          "{Name:pascal}/": { "$use": "component" }
-        },
-        "organisms/": {
-          "$description": "Independent sections of a page",
-          "{Name:pascal}/": { "$use": "component" }
-        },
-        "templates/": {
-          "$description": "Page layouts without data",
-          "{Name:pascal}/": { "$use": "component" }
-        }
-      }
-    }
-  }
-}
-```
-
 ## コントリビュート
 
-不具合の報告、アイデア、pull request を歓迎します。treelint であなたのプロジェクトの構造を表現できない場合は、ぜひ [issue](https://github.com/nishinohi/treelint/issues) でそのツリーを見せてください。pull request は `develop` ブランチ宛てにお願いします。コード、コミット、ドキュメントは英語で書いています。
-
-```sh
-pnpm install
-pnpm test            # builds, then runs the tests
-pnpm typecheck
-pnpm lint            # oxlint
-pnpm format          # Prettier
-pnpm textlint        # Markdown
-pnpm textlint:links  # links in Markdown, including external ones
-pnpm knip            # unused files, exports and dependencies
-pnpm check:structure # treelint checks itself
-```
-
-Claude Code の Stop hook（[`scripts/stop-hook.ts`](scripts/stop-hook.ts)）が、コミットしていない変更に必要な検査だけを実行します。たとえば、変更が Markdown だけなら textlint だけが動きます。エージェントを差し戻すのは続けて1回までで、それでも残った問題はあなたに報告します。テストは実行しません。
+不具合の報告、アイデア、pull request を歓迎します。treelint であなたのプロジェクトの構造を表現できない場合はぜひ[issue](https://github.com/nishinohi/treelint/issues)でそのツリーを見せてください。pull request は`develop`ブランチ宛てにお願いします。
 
 ## ライセンス
 
