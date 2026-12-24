@@ -1,0 +1,9 @@
+{
+  "eslint.validate": ["javascript", "javascriptreact", "typescript", "typescriptreact"],
+  "editor.codeActionsOnSave": {
+    "source.fixAll.markdownlint": "explicit",
+    "source.fixAll.textlint": "explicit"
+  },
+  "textlint.autoFixOnSave": true,
+  "js/ts.tsdk.path": "node_modules/typescript/lib"
+}
